@@ -450,6 +450,17 @@ body.home .tabbar{display:grid}
 .rsp .pp{width:44px;height:44px;background:var(--phink);color:var(--ph)}
 .rsp .pp svg{width:20px;height:20px}
 @media(max-height:680px){.rsp img,.rsp .ph{display:none}.rsp{padding:4px 6px 4px 14px}}
+.run.tight{gap:6px}
+.run.tight #rNext.qt{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;font-size:14px}
+.run.tight #rAdd{margin-top:6px;height:40px}
+.run.tight .ctrls button{width:58px;height:58px}
+.run.tight .ctrls .big{width:78px;height:78px}
+.run.tight .ropes{margin-top:0}
+.run[data-th=clair].tight .hero{min-height:0;padding-bottom:32px}
+.run[data-th=clair].tight .upc{display:none}
+.run[data-th=clair].tight #rTime{font-size:min(40cqw,14vh);margin:4px 0 6px}
+.run[data-th=clair].tight #rTime.mm{font-size:min(36cqw,13vh)}
+.run[data-th=clair].tight .lower{padding-top:14px;padding-bottom:calc(var(--sb) + 12px)}
 .run.paused #rTime{animation:blink 1.4s ease-in-out infinite}
 @keyframes blink{50%{opacity:.35}}
 @media (prefers-reduced-motion:reduce){.run,.hero{transition:none}#ring{transition:none}.run.paused #rTime{animation:none;opacity:.6}}
@@ -1819,7 +1830,7 @@ function enter(quiet){
   const ns=s.t==='work'?s:(s.t==='rest'||s.t==='prep'||s.t==='warm')&&nw?nw:null;txt('#rNote',ns?[exTxt(ns),ns.note].filter(Boolean).join(' · '):'');
   $('#rLive').textContent=[phaseName(s),s.t==='work'?s.name:nw&&s.t!=='cool'?'À suivre : '+nw.name:'',isFinite(s.d)?fmtLong(s.d):''].filter(Boolean).join(', ');
   $('#rPips').innerHTML=pipsHtml(s);
-  markTimeline();
+  markTimeline();paintEdge();requestAnimationFrame(()=>fitRun(true));
   if(!quiet)cue(s);
 }
 /* sons et annonces au début de chaque étape */
@@ -1842,7 +1853,7 @@ function cue(s){
   else if(s.t==='cool'){snd(s);sayL(1,'Retour au calme.',1500)}
   else snd(s);
 }
-function showCombo(t){$('#rComboT').textContent=t.replace(/[.!]+$/,'').replace(/, /g,' · ');$('#run').classList.add('cmb')}
+function showCombo(t){$('#rComboT').textContent=t.replace(/[.!]+$/,'').replace(/, /g,' · ');$('#run').classList.add('cmb');fitRun()}
 /* pendant l'effort : claquement des 10 s, encouragements, enchaînements de coups */
 function coach(s,el,rem){
   const L=lvl(),c=R.cues,fin=isFinite(s.d);
@@ -1863,6 +1874,7 @@ function coach(s,el,rem){
 function txt(sel,v){if(R.last[sel]!==v){R.last[sel]=v;$(sel).textContent=v}}
 function tick(){
   if(!R||R.done)return;
+  if(!(R.fitT>Date.now()-1500)){R.fitT=Date.now();fitRun()}
   let s=R.segs[R.i],el=elNow(),moved=0;
   while(el>=s.d){R.start+=s.d*1000;R.i++;moved++;if(R.i>=R.segs.length){finish();return}s=R.segs[R.i];el=elNow()}
   if(moved)enter(el>1.5);
@@ -1888,8 +1900,19 @@ function draw(s,el,rem){
     $('#rMk').style.left=`calc(${((R.before[R.i]+Math.min(s.d,Math.max(0,el)))/R.tlTotal*100).toFixed(2)}% - 1.5px)`}
 }
 /* si la police de l'appareil est plus large, on réduit le chiffre pour qu'il tienne dans le cercle ou l'écran */
+/* l'écran de séance doit toujours tenir sans défiler : si le contenu déborde (petit iPhone, citation longue, lecteur Spotify…),
+   on resserre les espacements puis on réduit le cadran du chrono jusqu'à ce que les boutons du bas soient visibles */
+const LAND=matchMedia('(orientation:landscape) and (max-height:540px)');
+function fitRun(reset){const r=$('#run');if(!R||R.done||!r.classList.contains('on'))return;const d=r.querySelector('.dial');
+  const over=()=>r.scrollHeight>r.clientHeight+1,free=R.theme!=='clair'&&!LAND.matches;
+  if(reset){d.style.width='';r.classList.remove('tight')}
+  if(!over()){fitTime();return}r.classList.add('tight');
+  if(free){let w=d.getBoundingClientRect().width;const min=w*.5;while(over()&&w>min){w-=8;d.style.width=w+'px'}}
+  fitTime()}
+/* la bande du bas de l'écran (hors de la page sur iPhone) prend la couleur de l'étape */
+const paintEdge=()=>{const r=$('#run');document.documentElement.style.background=R&&!R.done?(R.theme==='clair'?'#FFFFFF':R.theme==='nuit'?'#000000':getComputedStyle(r).getPropertyValue('--ph').trim()):''};
 function fitTime(){const e=$('#rTime'),max=$('.dial').clientWidth*(R&&R.theme==='nuit'?.74:.94);e.style.transform='';const w=e.offsetWidth;if(w>max)e.style.transform=`scale(${(max/w).toFixed(3)})`}
-window.addEventListener('resize',()=>{if(R)fitTime()});
+window.addEventListener('resize',()=>{if(R)fitRun(true)});
 function setPaused(p){
   if(!R||R.done||R.paused===p)return;
   if(p){R.pausedAt=Date.now();R.act+=(Date.now()-R.runAt)/1000;hush()}else{R.start+=Date.now()-R.pausedAt;R.runAt=Date.now();unlockAudio()}
@@ -1913,7 +1936,7 @@ function record(done,dur,upTo=done?R.segs.length:R.i,nr){
 }
 function finish(){
   const dur=Math.round(actNow());R.act=dur;
-  R.done=true;clearInterval(iv);wake(false);store.set('resume',null);
+  R.done=true;clearInterval(iv);wake(false);store.set('resume',null);paintEdge();
   /* comptée comme terminée seulement si au moins 80 % du temps prévu a été réellement fait (le chrono libre compte toujours) */
   const ok=R.mode==='chrono'||dur>=R.total*.8;
   const works0=R.segs.filter(x=>x.t==='work'&&!x.chrono).length;const before=stats().week;if(ok)record(true,dur);else if(dur>=60)record(false,dur,0,Math.round(works0*dur/R.total));const goal=settings.weekGoal,hit=ok&&before<goal&&before+1>=goal;
@@ -1949,7 +1972,7 @@ function finish(){
 }
 function stopRun(){
   if(R&&!R.done){const d=actNow();if(d>=60)record(false,d)}
-  clearInterval(iv);wake(false);hush();R=null;store.set('resume',null);$('#run').classList.remove('paused','cmb');show('home');
+  clearInterval(iv);wake(false);hush();R=null;paintEdge();store.set('resume',null);$('#run').classList.remove('paused','cmb');show('home');
 }
 function lap(){const el=elNow();R.laps.push(el);SND.tick();txt('#rRound',`Tour ${R.laps.length}`);txt('#rNext',lapTxt());snap()}
 $('#rPlay').addEventListener('click',()=>setPaused(!R.paused));
