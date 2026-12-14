@@ -88,6 +88,7 @@ h2{font:700 20px/1.2 var(--fH);margin:30px 0 12px}
 .ban button{flex:none;height:42px;padding:0 16px;border-radius:12px;background:var(--acc);color:var(--accInk);font-weight:700}
 .ban button.x{width:42px;padding:0;background:var(--sf2);color:var(--mu);display:grid;place-items:center}
 .ban button.x svg{width:18px;height:18px}
+.ban .ish{display:inline-block;width:17px;height:17px;vertical-align:-3px;color:var(--acc)}
 
 /* en-tête de l'accueil */
 .hdate{display:none}
@@ -445,6 +446,33 @@ body.home .tabbar{display:grid}
 .run[data-th=clair] .ctrls button{width:60px;height:60px;background:#F1F2F4;color:#0F1115}
 .run[data-th=clair] .ctrls .big{width:84px;height:84px;background:#111111;color:#FFFFFF}
 
+/* téléphone tourné (posé au sol) : chrono à gauche, infos et boutons à droite */
+@media (orientation:landscape) and (max-height:540px){
+  .run{display:none;grid-template-columns:auto minmax(0,1fr);grid-template-rows:auto 1fr auto auto auto auto 1fr;column-gap:max(24px,4vw);row-gap:8px;align-items:center;justify-items:center;padding-bottom:max(var(--sb),10px)}
+  .run.on{display:grid}
+  .run .top{grid-column:1/-1;grid-row:1}
+  .run .ropes{display:none!important}
+  .run[data-th] .dial{grid-column:1;grid-row:2/-1;width:min(46vw,calc(100dvh - var(--st) - max(var(--sb),10px) - 70px));align-self:center}
+  .run .pips{grid-column:2;grid-row:3}
+  .run .info{grid-column:2;grid-row:4}
+  .run .bar{grid-column:2;grid-row:5}
+  .run .rsp{grid-column:2;grid-row:6}
+  .run .ctrls{grid-column:2;grid-row:7;align-self:start}
+  .run[data-th] #rEx{font-size:clamp(20px,4.5vh,28px)}
+  .run #rNext{font-size:14px;margin-top:2px}
+  .run .rsp img,.run .rsp .ph{display:none}
+  .run[data-th] .ctrls{gap:22px}
+  .run[data-th] .ctrls button{width:52px;height:52px}
+  .run[data-th] .ctrls .big{width:70px;height:70px}
+  .run[data-th=ring] #rRound{font-size:15px;margin-top:2px}
+  /* Clair : bloc couleur à gauche, panneau blanc à droite */
+  .run[data-th=clair].on{display:flex;flex-direction:row;align-items:stretch}
+  .run[data-th=clair] .hero{flex:1 1 58%;min-height:0;padding:max(var(--st),10px) 20px 14px max(var(--sl),20px)}
+  .run[data-th=clair] #rTime{font-size:min(40cqw,34vh)}
+  .run[data-th=clair] .lower{flex:1 1 42%;margin-top:0;border-radius:0;justify-content:center;overflow:auto;padding:14px max(var(--sr),20px) max(var(--sb),12px) 20px}
+  .run[data-th=clair] .upc{display:none}
+}
+
 /* écrans par-dessus le minuteur */
 .ovl{position:absolute;inset:0;display:none;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:24px;gap:12px;z-index:5}
 .ovl.on{display:flex}
@@ -576,7 +604,7 @@ body.home .tabbar{display:grid}
       <button id="expCopy">Copier la sauvegarde</button>
       <button id="impBtn">Importer une sauvegarde ou une séance</button>
     </div>
-    <p class="hint">La sauvegarde contient vos séances, votre historique et vos réglages. Elle sert aussi à les copier d'un appareil à l'autre.</p>
+    <p class="hint">La sauvegarde contient vos séances, votre historique et vos réglages. Elle sert aussi à les copier d'un appareil à l'autre. Tout est stocké sur ce téléphone seulement : faites-en une de temps en temps. <b id="bkDate"></b></p>
     <div class="inst" id="inst" hidden>Pour l'installer et l'utiliser sans réseau : dans <b>Safari</b>, touchez <b>Partager</b> puis <b>Sur l'écran d'accueil</b>.</div>
   </div>
 </section>
@@ -662,6 +690,7 @@ const I={
   stop:'<svg viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="6" width="12" height="12" rx="2"/></svg>',
   flag:sv('<path d="M6 21V4h11l-2.5 4L17 12H6"/>',2.4),
   x:sv('<path d="M6 6l12 12M18 6L6 18"/>',2.4),
+  share:'<svg class="ish" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12M8 7l4-4 4 4"/><path d="M7 11H5v10h14V11h-2"/></svg>',
   edit:sv('<path d="M4 20h4L19 9l-4-4L4 16z"/>',2),
   up:sv('<path d="M6 15l6-6 6 6"/>',2.4),
   down:sv('<path d="M6 9l6 6 6-6"/>',2.4),
@@ -737,14 +766,14 @@ function buildSegs(w,motiv=settings.motiv){
   const prep=motiv?Math.max(w.prep,12):w.prep;
   if(prep>0)S.push({t:'prep',d:prep});
   if(w.warm>0)S.push({t:'warm',d:w.warm});
-  if(w.mode==='emom'){for(let k=1;k<=w.emomN;k++){const i=(k-1)%ex.length;S.push({t:'work',d:w.emomInt,name:nm(ex[i],i),r:k,R:w.emomN,c:1,C:1,emom:1,combos:ex[i].combos})}}
+  if(w.mode==='emom'){for(let k=1;k<=w.emomN;k++){const i=(k-1)%ex.length;S.push({t:'work',d:w.emomInt,name:nm(ex[i],i),r:k,R:w.emomN,c:1,C:1,emom:1,combos:ex[i].combos,n:i+1})}}
   else if(w.mode==='amrap')S.push({t:'work',d:w.amrapDur,name:ex.map(nm).join(' · '),r:1,R:1,c:1,C:1,amrap:1,combos:ex.some(e=>e.combos)});
   else if(w.mode==='chrono')S.push({t:'work',d:Infinity,name:ex.filter(e=>e.name).map(e=>e.name).join(' · ')||'Chrono libre',r:1,R:1,c:1,C:1,chrono:1,combos:ex.some(e=>e.combos)});
   else{
     const C=w.cycles;
     for(let c=1;c<=C;c++)ex.forEach((e,i)=>{
       for(let r=1;r<=e.rounds;r++){
-        S.push({t:'work',d:e.work,name:nm(e,i),r,R:e.rounds,c,C,combos:e.combos});
+        S.push({t:'work',d:e.work,name:nm(e,i),r,R:e.rounds,c,C,combos:e.combos,n:i+1});
         const lastR=r===e.rounds,lastE=i===ex.length-1,lastC=c===C;
         const rest=!lastR?e.rest:!lastE?w.exRest:!lastC?w.cycleRest:0;
         if(rest>0)S.push({t:'rest',d:rest,long:lastR,r,R:e.rounds});
@@ -1053,9 +1082,27 @@ function renderBanners(){
     const where=s.t==='work'&&!s.amrap&&!s.chrono?' · '+roundTxt(s):'';
     b.push(`<div class="ban"><span><b>Séance interrompue</b>${esc(r.w.name+where)}</span><button id="resBtn">Reprendre</button><button class="x" id="resNo" aria-label="Ignorer">${I.x}</button></div>`);
   }
+  /* pas encore installée : comment l'ajouter à l'écran d'accueil (masquable 14 jours) */
+  if(!isSA()&&Date.now()-(store.get('instNo',0)||0)>14*864e5){
+    if(IOS)b.push(`<div class="ban"><span><b>Installer Rounds</b>Dans Safari, touchez Partager ${I.share} puis « Sur l'écran d'accueil » : plein écran et hors ligne.</span><button class="x" id="instNo" aria-label="Masquer">${I.x}</button></div>`);
+    else if(instEvt)b.push(`<div class="ban"><span><b>Installer Rounds</b>Plein écran et utilisable hors ligne.</span><button id="instGo">Installer</button><button class="x" id="instNo" aria-label="Masquer">${I.x}</button></div>`);
+  }
+  /* rappel de sauvegarde : tout est stocké sur ce téléphone seulement */
+  const lastBk=store.get('lastBackup',0),since=store.get('since',Date.now()),snz=store.get('bkSnooze',0);
+  if(store.get('history',[]).length>=3&&Date.now()-Math.max(lastBk,since)>30*864e5&&Date.now()-snz>7*864e5)
+    b.push(`<div class="ban"><span><b>Pensez à sauvegarder</b>${lastBk?'Dernière sauvegarde le '+new Date(lastBk).toLocaleDateString('fr-FR',{day:'numeric',month:'long'}):'Aucune sauvegarde'} : vos séances ne sont que sur ce téléphone.</span><button id="bkGo">Sauvegarder</button><button class="x" id="bkNo" aria-label="Plus tard">${I.x}</button></div>`);
   $('#banners').innerHTML=b.join('');
 }
-function renderHome(){renderHeader();renderQuick();renderLists();renderStats();renderSettings();renderBanners();renderSp()}
+const isSA=()=>{try{return !!(window.navigator.standalone||matchMedia('(display-mode: standalone)').matches)}catch(e){return false}};
+const IOS=/iP(hone|ad|od)/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+let instEvt=null;
+window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();instEvt=e;renderBanners()});
+if(!store.get('since',0))store.set('since',Date.now());
+/* demande à iOS / au navigateur de ne pas effacer les données de l'app */
+try{navigator.storage&&navigator.storage.persist&&navigator.storage.persisted().then(p=>{if(!p&&isSA())navigator.storage.persist()})}catch(e){}
+function bkDone(){store.set('lastBackup',Date.now());renderBkDate();renderBanners()}
+function renderBkDate(){const t=store.get('lastBackup',0);$('#bkDate').textContent=t?`Dernière sauvegarde : ${new Date(t).toLocaleDateString('fr-FR',{day:'numeric',month:'long',year:'numeric'})}.`:'Aucune sauvegarde pour le moment.'}
+function renderHome(){renderHeader();renderQuick();renderLists();renderStats();renderSettings();renderBanners();renderSp();renderBkDate()}
 
 function onList(e){
   const mv=e.target.closest('[data-wmv]');
@@ -1087,6 +1134,10 @@ $('#banners').addEventListener('click',e=>{
   if(e.target.closest('#updBtn')){wantReload=true;try{REG&&REG.waiting?REG.waiting.postMessage('skip'):location.reload()}catch(x){location.reload()}}
   else if(e.target.closest('#resBtn')){const r=store.get('resume',null);if(r&&r.w)start(r.w,{resume:r})}
   else if(e.target.closest('#resNo')){store.set('resume',null);renderBanners()}
+  else if(e.target.closest('#instNo')){store.set('instNo',Date.now());renderBanners()}
+  else if(e.target.closest('#instGo')){const p=instEvt;instEvt=null;if(p){p.prompt();p.userChoice.finally(renderBanners)}}
+  else if(e.target.closest('#bkNo')){store.set('bkSnooze',Date.now());renderBanners()}
+  else if(e.target.closest('#bkGo')){setTab('set');setTimeout(()=>$('#expFile').scrollIntoView({block:'center',behavior:'smooth'}),60)}
 });
 function show(id){$$('.view').forEach(v=>v.classList.toggle('on',v.id===id));document.body.classList.toggle('home',id==='home');if(id!=='run')window.scrollTo(0,0);if(id==='home')renderHome();if(id==='run'&&spOn())spRefresh()}
 try{const sa=window.navigator.standalone||matchMedia('(display-mode: standalone)').matches;$('#inst').hidden=!!sa||!/iP(hone|ad|od)/.test(navigator.userAgent)}catch(e){}
@@ -1128,10 +1179,10 @@ function applyImport(o){
 $('#expFile').addEventListener('click',()=>{
   try{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([exportData()],{type:'application/json'}));
     a.download=`rounds-sauvegarde-${new Date().toISOString().slice(0,10)}.json`;document.body.appendChild(a);a.click();
-    setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},4000);toast('Sauvegarde téléchargée')}catch(e){toast('Téléchargement impossible ici : utilisez « Copier »')}
+    setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},4000);bkDone();toast('Sauvegarde téléchargée')}catch(e){toast('Téléchargement impossible ici : utilisez « Copier »')}
 });
 async function copyText(t,ok){try{await navigator.clipboard.writeText(t);toast(ok)}catch(e){openSheet(`<b>Copiez ce texte</b><textarea readonly>${esc(t)}</textarea><button class="filebtn" data-close>Fermer</button>`)}}
-$('#expCopy').addEventListener('click',()=>copyText(exportData(),'Sauvegarde copiée : collez-la dans une note pour la garder'));
+$('#expCopy').addEventListener('click',()=>{copyText(exportData(),'Sauvegarde copiée : collez-la dans une note pour la garder');bkDone()});
 $('#impBtn').addEventListener('click',()=>{
   openSheet(`<b>Importer</b><p class="hint">Collez une sauvegarde, un lien ou un code de séance partagé, ou choisissez un fichier de sauvegarde.</p>
     <textarea id="impTxt" placeholder="Collez ici"></textarea>
@@ -1423,15 +1474,15 @@ function start(w,opt={}){
   const motiv=rs?!!rs.motiv:settings.motiv,quote=!rs&&motiv?pickMotiv():'';
   const segs=buildSegs(w,motiv);if(!segs.some(s=>s.t==='work'))return;
   const after=[];let acc=0;for(let i=segs.length-1;i>=0;i--){after[i]=acc;acc+=isFinite(segs[i].d)?segs[i].d:0}
-  R={w,segs,after,total:acc,i:0,quote,motiv,mode:w.mode,theme:w.theme||settings.theme,start:Date.now(),paused:false,pausedAt:0,beep:-1,last:{},cues:{},nextCombo:3,amrap:0,laps:[]};
-  if(rs){R.i=Math.min(Math.max(0,rs.i|0),segs.length-1);R.start=Date.now()-Math.max(0,+rs.el||0)*1000;R.amrap=rs.amrap|0;R.laps=Array.isArray(rs.laps)?rs.laps:[];R.paused=true;R.pausedAt=Date.now()}
+  R={w,segs,after,total:acc,i:0,quote,motiv,mode:w.mode,theme:w.theme||settings.theme,start:Date.now(),paused:false,pausedAt:0,beep:-1,last:{},cues:{},nextCombo:3,amrap:0,laps:[],act:0,runAt:Date.now()};
+  if(rs){R.i=Math.min(Math.max(0,rs.i|0),segs.length-1);R.start=Date.now()-Math.max(0,+rs.el||0)*1000;R.amrap=rs.amrap|0;R.laps=Array.isArray(rs.laps)?rs.laps:[];R.paused=true;R.pausedAt=Date.now();R.act=Math.max(0,+rs.act||0)}
   const run=$('#run');run.dataset.th=R.theme;
   run.classList.toggle('amrap',w.mode==='amrap');run.classList.toggle('chrono',w.mode==='chrono');run.classList.toggle('paused',R.paused);
   $('#rPrev').innerHTML=w.mode==='chrono'?I.flag:I.prev;$('#rPrev').setAttribute('aria-label',w.mode==='chrono'?'Noter un tour':'Précédent');
   $('#rSkip').innerHTML=w.mode==='chrono'?I.stop:I.next;$('#rSkip').setAttribute('aria-label',w.mode==='chrono'?'Terminer':'Suivant');
   $('#rName').textContent=w.name;$('#rDone').classList.remove('on');$('#rSheet').classList.remove('on');
   buildTimeline();show('run');enter(true);playIcon();
-  const names=[...new Set(segs.filter(s=>s.t==='work'&&!s.amrap&&!s.chrono).map(s=>s.name))];
+  const names=[...new Set(segs.filter(s=>s.t==='work'&&!s.amrap&&!s.chrono).map(spk))];
   prefetch([quote,'Préparez-vous.','Repos.','Repos, respire bien.','Prochain exercice :','Dernier round !','Séance terminée. Bravo !','Échauffement.','Retour au calme.',"C'est parti !",'Chrono lancé.',...names,
     ...(lvl()>=3?['Mi-temps !','Plus que dix secondes !','Dernière minute !',...ENC]:[]),...(segs.some(s=>s.combos)?COMBOS:[])]);
   if(!rs){
@@ -1509,16 +1560,18 @@ function enter(quiet){
   if(!quiet)cue(s);
 }
 /* sons et annonces au début de chaque étape */
+/* nom à annoncer : enregistré, sinon « Exercice N » (enregistré de 1 à 12) plutôt que le silence ; la voix de l'iPhone seulement si l'option est active */
+const spk=s=>CLIP[vnorm(s.name)]||settings.tts||!(s.n>=1&&s.n<=12)?s.name:`Exercice ${s.n}`;
 function cue(s){
   const prev=R.segs[R.i-1],nw=nextWork(R.i);
   if(s.t==='work'){
     SND.go();
     if(s.chrono)sayL(1,'Chrono lancé.',900);
     else if(s.amrap)sayL(1,"C'est parti !",900);
-    else if(s.emom){if(s.r===s.R&&s.R>1)sayL(2,'Dernier round !',900);else if(s.r===1||!prev||s.name!==prev.name)sayL(1,s.name,900)}
-    else if(s.r===1)sayL(1,s.name,900);
+    else if(s.emom){if(s.r===s.R&&s.R>1)sayL(2,'Dernier round !',900);else if(s.r===1||!prev||s.name!==prev.name)sayL(1,spk(s),900)}
+    else if(s.r===1)sayL(1,spk(s),900);
     else if(s.r===s.R)sayL(2,'Dernier round !',900);
-  }else if(s.t==='rest'){SND.stop();if(s.long&&nw)sayL(1,['Repos, respire bien.','Prochain exercice :',nw.name],1500);else sayL(2,'Repos.',1500)}
+  }else if(s.t==='rest'){SND.stop();if(s.long&&nw)sayL(1,['Repos, respire bien.','Prochain exercice :',spk(nw)],1500);else sayL(2,'Repos.',1500)}
   else if(s.t==='warm'){SND.prep();sayL(1,'Échauffement.',900)}
   else if(s.t==='cool'){SND.stop();sayL(1,'Retour au calme.',1500)}
   else SND.prep();
@@ -1570,29 +1623,39 @@ function fitTime(){const e=$('#rTime'),max=$('.dial').clientWidth*(R&&R.theme===
 window.addEventListener('resize',()=>{if(R)fitTime()});
 function setPaused(p){
   if(!R||R.done||R.paused===p)return;
-  if(p){R.pausedAt=Date.now();hush()}else{R.start+=Date.now()-R.pausedAt;unlockAudio()}
+  if(p){R.pausedAt=Date.now();R.act+=(Date.now()-R.runAt)/1000;hush()}else{R.start+=Date.now()-R.pausedAt;R.runAt=Date.now();unlockAudio()}
   R.paused=p;$('#run').classList.toggle('paused',p);playIcon();tick();snap();
 }
 function playIcon(){const p=!R||R.paused;$('#rPlay').innerHTML=p?I.play:I.pause;$('#rPlay').setAttribute('aria-label',p?'Reprendre':'Pause')}
 function jump(i){R.i=i;R.start=now();enter(R.paused);tick()}
 /* reprise après fermeture de l'app : position enregistrée toutes les 2 s */
-function snap(){if(!R||R.done)return;R.snapAt=Date.now();store.set('resume',{w:R.w,motiv:R.motiv,i:R.i,el:Math.max(0,elNow()),amrap:R.amrap,laps:R.laps,at:Date.now()})}
+function snap(){if(!R||R.done)return;R.snapAt=Date.now();store.set('resume',{w:R.w,motiv:R.motiv,i:R.i,el:Math.max(0,elNow()),amrap:R.amrap,laps:R.laps,act:actNow(),at:Date.now()})}
+/* temps réellement passé en séance (hors pauses) : « Suivant » ne le gonfle pas */
+const actNow=()=>R.act+(R.paused||R.done?0:(Date.now()-R.runAt)/1000);
 function elapsedDone(){
   const s=R.segs[R.i];if(!s)return R.total;
   if(R.mode==='chrono')return s.chrono?elNow():0;
   return R.total-(Math.max(0,s.d-elNow())+R.after[R.i]);
 }
-function record(done,dur){
-  const H=store.get('history',[]),works=R.segs.slice(0,done?R.segs.length:R.i).filter(x=>x.t==='work'&&!x.chrono).length;
-  H.unshift({t:Date.now(),name:R.w.name,mode:R.mode,dur:Math.round(dur),rounds:R.mode==='amrap'?R.amrap:R.mode==='chrono'?R.laps.length:works,done});
+function record(done,dur,upTo=done?R.segs.length:R.i,nr){
+  const H=store.get('history',[]),works=R.segs.slice(0,upTo).filter(x=>x.t==='work'&&!x.chrono).length;
+  H.unshift({t:Date.now(),name:R.w.name,mode:R.mode,dur:Math.round(dur),rounds:R.mode==='amrap'?R.amrap:R.mode==='chrono'?R.laps.length:nr??works,done});
   store.set('history',H.slice(0,500));
 }
 function finish(){
-  const dur=Math.round(elapsedDone());
+  const dur=Math.round(actNow());R.act=dur;
   R.done=true;clearInterval(iv);wake(false);store.set('resume',null);
-  const before=stats().week;record(true,dur);const goal=settings.weekGoal,hit=before<goal&&before+1>=goal;
+  /* comptée comme terminée seulement si au moins 80 % du temps prévu a été réellement fait (le chrono libre compte toujours) */
+  const ok=R.mode==='chrono'||dur>=R.total*.8;
+  const works0=R.segs.filter(x=>x.t==='work'&&!x.chrono).length;const before=stats().week;if(ok)record(true,dur);else if(dur>=60)record(false,dur,0,Math.round(works0*dur/R.total));const goal=settings.weekGoal,hit=ok&&before<goal&&before+1>=goal;
   const works=R.segs.filter(x=>x.t==='work').length;
   SND.done();
+  $('#rDone b').textContent=ok?'Bravo !':'Séance écourtée';
+  if(!ok){
+    $('#rDoneTxt').textContent=`${R.w.name} · ${fmtLong(dur)} sur ${fmtLong(R.total)}`;
+    $('#rDoneSub').textContent=`Non comptée dans l'objectif : moins de 80 % du temps prévu. Cette semaine : ${before} / ${goal} séances`;
+    $('#rDone').classList.add('on');return;
+  }
   const p=['Séance terminée. Bravo !'];
   if(lvl()>=2){
     if(R.mode==='amrap'){if(R.amrap>0&&R.amrap<=120)p.push('Tu as fait',String(R.amrap),'tours.')}
@@ -1608,7 +1671,7 @@ function finish(){
   $('#rDone').classList.add('on');
 }
 function stopRun(){
-  if(R&&!R.done){const d=elapsedDone();if(d>=60)record(false,d)}
+  if(R&&!R.done){const d=actNow();if(d>=60)record(false,d)}
   clearInterval(iv);wake(false);hush();R=null;store.set('resume',null);$('#run').classList.remove('paused','cmb');show('home');
 }
 function lap(){const el=elNow();R.laps.push(el);SND.tick();txt('#rRound',`Tour ${R.laps.length}`);txt('#rNext',lapTxt());snap()}
