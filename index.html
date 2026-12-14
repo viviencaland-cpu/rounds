@@ -461,6 +461,21 @@ body.home .tabbar{display:grid}
 .pkb .btn{height:56px;border-radius:16px;font-weight:800;font-size:18px;background:var(--acc);color:var(--accInk)}
 .pkb .btn.alt{background:var(--sf2);color:var(--ink)}
 .pick textarea{width:100%;min-height:110px;border:0;border-radius:14px;background:var(--sf2);color:var(--ink);padding:12px;font-size:16px;resize:vertical}
+.mus{display:grid;gap:14px}
+.mus .mh{display:flex;align-items:center;gap:12px}
+.mus .mh img,.mus .mh .ph{width:56px;height:56px;border-radius:10px;flex:none;background:var(--sf2);object-fit:cover}
+.mus .mt{flex:1;min-width:0}
+.mus .mt b,.mus .mt small{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mus .mt small{color:var(--mu);font-size:14px;margin-top:2px}
+.mus .mc{display:flex;justify-content:center;align-items:center;gap:22px}
+.mus .mc button{width:52px;height:52px;border-radius:50%;background:var(--sf2);color:var(--ink);display:grid;place-items:center}
+.mus .mc button.big{width:62px;height:62px;background:var(--acc);color:var(--accInk)}
+.mus .mc svg{width:22px;height:22px}
+.mus select,.spin{width:100%;min-height:48px;border:0;border-radius:12px;background:var(--sf2);color:var(--ink);padding:0 12px;font:inherit;font-size:16px}
+.mus .msg{color:var(--mu);font-size:14px;margin:0}
+.mus .act{width:100%}
+.sprow{display:flex;align-items:center;gap:10px}
+.sprow code{flex:1;min-width:0;font-size:13px;color:var(--mu);overflow-wrap:anywhere}
 .filebtn{display:flex;align-items:center;justify-content:center;min-height:52px;border-radius:16px;background:var(--sf2);font-weight:700;cursor:pointer}
 .filebtn input{position:absolute;opacity:0;width:1px;height:1px}
 .sum{margin:0;color:var(--mu)}
@@ -491,6 +506,8 @@ body.home .tabbar{display:grid}
       <div id="qPrep"></div>
       <button class="go-big" id="qGo"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4.5v15l12.5-7.5z" fill="currentColor"/></svg>Démarrer</button>
     </div>
+    <h2>Musique</h2>
+    <div class="card mus" id="mus"></div>
     <div class="h2row"><h2>Mes séances</h2><button class="lnk" data-goto="list">Tout voir</button></div>
     <ul class="list" id="listTop"></ul>
   </div>
@@ -499,6 +516,7 @@ body.home .tabbar{display:grid}
     <div class="h2row"><h1>Séances</h1><button class="lnk" id="orgBtn">Organiser</button></div>
     <ul class="list" id="list"></ul>
     <div class="row2"><button class="add" id="newW">+ Nouvelle séance</button><button class="add" id="rndW">Séance au hasard</button></div>
+    <button class="add" id="aiW">Créer depuis un texte (IA)</button>
   </div>
 
   <div class="tab" data-tab="stats" hidden>
@@ -530,6 +548,9 @@ body.home .tabbar{display:grid}
       <div class="tg"><span>Tester les sons<small>Lancez votre musique, puis touchez Tester</small></span><button class="tst" id="tstSnd">Tester</button></div>
     </div>
     <p class="hint">Les sons et la voix du coach se mélangent à votre musique sans la couper. Le bouton silencieux de l'iPhone doit être désactivé pour les entendre.</p>
+    <h2>Spotify</h2>
+    <div class="card" id="spSet"></div>
+    <p class="hint">Pour piloter Spotify depuis Rounds : créez une app sur developer.spotify.com (cochez « Web API »), collez-y l'adresse de retour ci-dessus, puis copiez son Client ID ici et touchez « Se connecter ». Il faut Spotify Premium, une connexion internet et l'app Spotify ouverte sur l'iPhone. Le volume de Spotify ne se règle pas depuis Rounds.</p>
     <h2>Sauvegarde et partage</h2>
     <div class="card btns">
       <button id="expFile">Télécharger une sauvegarde</button>
@@ -793,12 +814,137 @@ $('#gs').addEventListener('click',e=>{if(e.target.id==='gs'||e.target.closest('[
 let toastT=0;
 function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('on');clearTimeout(toastT);toastT=setTimeout(()=>t.classList.remove('on'),2600)}
 
+/* --- Spotify : télécommande via l'API Web (connexion PKCE, sans serveur).
+   Les jetons restent sur l'appareil (rounds.spotify) et ne sont pas dans la sauvegarde. --- */
+let sp=Object.assign({cid:'',tok:'',ref:'',exp:0},store.get('spotify',{})),spNow=null,spLists=null,spMsg='',spBusy=false;
+const spSave=()=>store.set('spotify',sp);
+const spOn=()=>!!(sp.cid&&(sp.ref||sp.tok));
+const spRedir=()=>location.origin+location.pathname.replace(/index\.html$/,'');
+const SP_SCOPES='user-read-playback-state user-modify-playback-state user-read-currently-playing playlist-read-private playlist-read-collaborative';
+const b64u=b=>btoa(String.fromCharCode(...new Uint8Array(b))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
+const spRnd=n=>b64u(crypto.getRandomValues(new Uint8Array(n)));
+const spErr=(m,x)=>Object.assign(new Error(m),x||{});
+async function spLogin(){
+  if(!sp.cid)return toast('Collez d\'abord le Client ID dans Réglages');
+  if(!(window.crypto&&crypto.subtle))return toast('Connexion possible seulement depuis l\'adresse https de l\'app');
+  const v=spRnd(48),st=spRnd(12),ch=b64u(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(v)));
+  store.set('spAuth',{v,st});
+  location.href='https://accounts.spotify.com/authorize?'+new URLSearchParams({response_type:'code',client_id:sp.cid,scope:SP_SCOPES,redirect_uri:spRedir(),code_challenge_method:'S256',code_challenge:ch,state:st});
+}
+async function spToken(body){
+  const r=await fetch('https://accounts.spotify.com/api/token',{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:new URLSearchParams(Object.assign({client_id:sp.cid},body))});
+  const j=await r.json().catch(()=>({}));
+  if(!r.ok||!j.access_token)throw spErr(j.error_description||j.error||('HTTP '+r.status),{code:j.error});
+  sp.tok=j.access_token;sp.exp=Date.now()+((+j.expires_in||3600)-60)*1000;if(j.refresh_token)sp.ref=j.refresh_token;spSave();
+}
+async function spCallback(){
+  const q=new URLSearchParams(location.search);if(!q.has('code')&&!q.has('error'))return;
+  const a=store.get('spAuth',null);try{localStorage.removeItem('rounds.spAuth')}catch(e){}
+  history.replaceState(null,'',spRedir()+location.hash);
+  if(q.get('error'))return toast(q.get('error')==='access_denied'?'Connexion Spotify annulée':'Spotify : '+q.get('error'));
+  if(!a||a.st!==q.get('state'))return toast('Connexion Spotify interrompue : réessayez depuis l\'app');
+  try{await spToken({grant_type:'authorization_code',code:q.get('code'),redirect_uri:spRedir(),code_verifier:a.v});toast('Spotify connecté');setTab('train')}
+  catch(e){toast('Connexion Spotify impossible : '+e.message)}
+  spRefresh();
+}
+let spRefP=null;
+async function spAccess(){
+  if(!spOn())throw spErr('auth',{auth:true});
+  if(sp.tok&&Date.now()<sp.exp)return sp.tok;
+  if(!sp.ref)throw spErr('auth',{auth:true});
+  if(!spRefP)spRefP=spToken({grant_type:'refresh_token',refresh_token:sp.ref}).finally(()=>{spRefP=null});
+  try{await spRefP}catch(e){if(e.code==='invalid_grant'||e.code==='invalid_client'){sp.tok=sp.ref='';spSave();throw spErr('auth',{auth:true})}throw e}
+  return sp.tok;
+}
+async function spApi(method,path,body,again){
+  const t=await spAccess();
+  const r=await fetch('https://api.spotify.com/v1'+path,{method,headers:Object.assign({Authorization:'Bearer '+t},body?{'Content-Type':'application/json'}:{}),body:body?JSON.stringify(body):undefined});
+  if(r.status===401&&!again){sp.exp=0;return spApi(method,path,body,true)}
+  const j=r.status===204?null:await r.json().catch(()=>null);
+  if(!r.ok){const er=j&&j.error||{};throw spErr(er.message||('HTTP '+r.status),{status:r.status,reason:er.reason,auth:r.status===401})}
+  return j;
+}
+function spErrTxt(e){
+  if(e.auth)return 'Connexion Spotify expirée : touchez « Se connecter à Spotify ».';
+  if(e.reason==='PREMIUM_REQUIRED'||e.status===403)return 'Spotify Premium est nécessaire pour piloter la lecture.';
+  if(e.reason==='NO_ACTIVE_DEVICE'||e.status===404)return 'Ouvrez l\'app Spotify sur l\'iPhone et lancez un morceau, puis revenez ici.';
+  if(e.status===429)return 'Spotify demande de patienter quelques secondes.';
+  if(e instanceof TypeError||!navigator.onLine)return 'Pas de connexion internet : Spotify n\'est pas joignable.';
+  return 'Spotify : '+e.message;
+}
+async function spRefresh(){
+  if(!spOn()){spNow=null;spMsg='';return renderSp()}
+  try{spNow=await spApi('GET','/me/player?additional_types=episode');spMsg=''}
+  catch(e){spMsg=spErrTxt(e);if(e.auth)spNow=null}
+  if(!spLists&&spOn())spApi('GET','/me/playlists?limit=50').then(j=>{spLists=((j&&j.items)||[]).filter(p=>p&&p.uri).map(p=>({uri:p.uri,name:p.name||'Sans titre'}));renderSp()}).catch(()=>{});
+  renderSp();
+}
+/* lance la lecture ; s'il n'y a pas d'appareil actif, réveille l'iPhone (ou le premier appareil) */
+async function spPlay(body){
+  try{await spApi('PUT','/me/player/play',body)}
+  catch(e){
+    if(e.status!==404&&e.reason!=='NO_ACTIVE_DEVICE')throw e;
+    const d=await spApi('GET','/me/player/devices'),ds=(d&&d.devices)||[],dev=ds.find(x=>x.type==='Smartphone')||ds[0];
+    if(!dev)throw e;
+    await spApi('PUT','/me/player/play?device_id='+encodeURIComponent(dev.id),body);
+  }
+}
+async function spDo(k,arg){
+  if(spBusy)return;spBusy=true;
+  try{
+    if(k==='toggle'){if(spNow&&spNow.is_playing){await spApi('PUT','/me/player/pause');spNow.is_playing=false}else{await spPlay();if(spNow)spNow.is_playing=true}}
+    else if(k==='next')await spApi('POST','/me/player/next');
+    else if(k==='prev')await spApi('POST','/me/player/previous');
+    else if(k==='list'){await spPlay({context_uri:arg});toast('Playlist lancée')}
+    spMsg='';renderSp();
+  }catch(e){toast(spErrTxt(e))}
+  spBusy=false;setTimeout(spRefresh,800);
+}
+const SPI={prev:'<path d="M6 5v14M19 5.5v13L9 12z" fill="currentColor" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/>',next:'<path d="M18 5v14M5 5.5v13L15 12z" fill="currentColor" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/>',play:'<path d="M7 4.5v15l12.5-7.5z" fill="currentColor"/>',pause:'<path d="M7 5h3.5v14H7zM13.5 5H17v14h-3.5z" fill="currentColor"/>'};
+const spSvg=k=>`<svg viewBox="0 0 24 24" aria-hidden="true">${SPI[k]}</svg>`;
+function renderSp(){
+  const m=$('#mus');
+  if(m&&!(document.activeElement&&document.activeElement.id==='spPl')){
+    if(!sp.cid)m.innerHTML=`<p class="msg">Pilotez Spotify sans quitter Rounds : lecture, pause, morceau suivant et vos playlists.</p><button class="act" data-goto="set">Configurer dans Réglages</button>`;
+    else if(!spOn())m.innerHTML=`<p class="msg">Connectez votre compte Spotify Premium pour piloter la musique d'ici.</p><button class="act" id="spIn">Se connecter à Spotify</button>`;
+    else{
+      const it=spNow&&spNow.item,imgs=it?((it.album&&it.album.images)||it.images||[]):[],img=imgs.length?imgs[imgs.length-1].url:'';
+      const who=it?((it.artists||[]).map(a=>a.name).join(', ')||(it.show&&it.show.name)||''):'';
+      const dev=spNow&&spNow.device?spNow.device.name:'';
+      const play=!!(spNow&&spNow.is_playing);
+      m.innerHTML=`<div class="mh">${img?`<img src="${esc(img)}" alt="">`:'<span class="ph" aria-hidden="true"></span>'}<div class="mt"><b>${esc(it?it.name:'Rien en cours')}</b><small>${esc(it?who+(dev?' · '+dev:''):(dev?'Sur '+dev:'Lancez un morceau ou une playlist'))}</small></div></div>
+        <div class="mc"><button data-sp="prev" aria-label="Morceau précédent">${spSvg('prev')}</button><button class="big" data-sp="toggle" aria-label="${play?'Pause':'Lecture'}">${spSvg(play?'pause':'play')}</button><button data-sp="next" aria-label="Morceau suivant">${spSvg('next')}</button></div>
+        ${spLists&&spLists.length?`<select id="spPl" aria-label="Lancer une playlist"><option value="">Lancer une playlist…</option>${spLists.map(p=>`<option value="${esc(p.uri)}">${esc(p.name)}</option>`).join('')}</select>`:''}
+        ${spMsg?`<p class="msg">${esc(spMsg)}</p>`:''}`;
+    }
+  }
+  const s=$('#spSet');
+  if(s&&!(document.activeElement&&document.activeElement.id==='spCid'))s.innerHTML=`
+    <label class="tg col"><span>Client ID<small>Celui de votre app sur developer.spotify.com</small></span><input id="spCid" class="spin" type="text" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="Collez le Client ID" value="${esc(sp.cid)}"></label>
+    <div class="tg col"><span>Adresse de retour (Redirect URI)<small>À coller telle quelle dans votre app Spotify</small></span><div class="sprow"><code>${esc(spRedir())}</code><button class="tst" id="spCopy">Copier</button></div></div>
+    <div class="tg"><span>${spOn()?'Connecté à Spotify':'Non connecté'}</span>${spOn()?'<button class="tst" id="spOut">Se déconnecter</button>':'<button class="tst" id="spIn">Se connecter</button>'}</div>`;
+}
+document.addEventListener('click',e=>{
+  const b=e.target.closest('#spIn,#spOut,#spCopy,[data-sp]');if(!b)return;
+  if(b.id==='spIn')spLogin();
+  else if(b.id==='spOut'){sp.tok=sp.ref='';sp.exp=0;spSave();spNow=spLists=null;spMsg='';renderSp();toast('Spotify déconnecté')}
+  else if(b.id==='spCopy')copyText(spRedir(),'Adresse de retour copiée');
+  else spDo(b.dataset.sp);
+});
+document.addEventListener('change',e=>{
+  if(e.target.id==='spPl'){const u=e.target.value;e.target.value='';e.target.blur();if(u)spDo('list',u)}
+  else if(e.target.id==='spCid'){const v=e.target.value.trim();if(v!==sp.cid){sp={cid:v,tok:'',ref:'',exp:0};spSave();spNow=spLists=null;spMsg=''}e.target.blur();renderSp()}
+});
+setInterval(()=>{if(document.visibilityState==='visible'&&$('#home').classList.contains('on')&&tab==='train'&&spOn())spRefresh()},10000);
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&spOn())spRefresh()});
+
 /* --- accueil et onglets --- */
 let org=false,updReady=false,tab='train';
 function setTab(t){
   tab=t;$$('#home .tab').forEach(x=>x.hidden=x.dataset.tab!==t);
   $$('#tabbar button').forEach(b=>{const on=b.dataset.tab===t;b.classList.toggle('on',on);if(on)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current')});
   window.scrollTo(0,0);
+  if(t==='train'&&spOn())spRefresh();
 }
 $('#tabbar').addEventListener('click',e=>{const b=e.target.closest('[data-tab]');if(b)setTab(b.dataset.tab)});
 $('#home').addEventListener('click',e=>{const g=e.target.closest('[data-goto]');if(g)setTab(g.dataset.goto)});
@@ -877,7 +1023,7 @@ function renderBanners(){
   }
   $('#banners').innerHTML=b.join('');
 }
-function renderHome(){renderHeader();renderQuick();renderLists();renderStats();renderSettings();renderBanners()}
+function renderHome(){renderHeader();renderQuick();renderLists();renderStats();renderSettings();renderBanners();renderSp()}
 
 function onList(e){
   const mv=e.target.closest('[data-wmv]');
@@ -974,6 +1120,93 @@ function checkHash(){
     <div class="pkb"><button class="btn alt" data-close>Annuler</button><button class="btn" id="hashAdd">Ajouter</button></div>`);
   $('#hashAdd').addEventListener('click',()=>{w.id=uid();workouts.push(w);saveW();renderHome();closeSheet();toast('Séance ajoutée')});
 }
+
+/* --- créer une séance depuis un texte (réponse d'une IA ou texte libre) ---
+   1) JSON au format Rounds, même entouré de texte ou de ``` ; 2) sinon lecture ligne à ligne en français.
+   La séance s'ouvre dans l'éditeur : rien n'est enregistré sans « Enregistrer ». */
+const AI_PROMPT=d=>`Crée une séance d'entraînement pour mon minuteur d'intervalles « Rounds ».
+Ma demande : ${d||'(décris ici la séance voulue : durée, niveau, matériel, objectif)'}
+
+Réponds uniquement avec un objet JSON, sans aucun texte autour, de cette forme :
+{"name":"Nom court","mode":"int","prep":10,"warm":120,"cool":120,"cycles":2,"exRest":30,"cycleRest":60,"exercises":[{"name":"Burpees","work":40,"rest":20,"rounds":3,"combos":false}]}
+
+Règles :
+- Toutes les durées sont en secondes, en nombres entiers.
+- "name" : 40 caractères au plus. Noms d'exercices courts, en français, 40 caractères au plus, 50 exercices au plus.
+- "mode" vaut "int" (intervalles), "emom" ou "amrap".
+- En "int" : chaque exercice se fait "rounds" fois (work secondes d'effort, puis rest secondes de repos). "exRest" est le repos après le dernier round d'un exercice. "cycles" est le nombre de tours du circuit complet, "cycleRest" le repos entre deux tours.
+- En "emom" : ajoute "emomInt" (durée d'un intervalle, souvent 60) et "emomN" (nombre d'intervalles) ; les exercices s'enchaînent dans l'ordre, un par intervalle. Mets le nombre de répétitions dans le nom (ex. "10 burpees").
+- En "amrap" : ajoute "amrapDur" (durée totale) ; mets les répétitions dans le nom de chaque exercice.
+- "warm" et "cool" : échauffement et retour au calme (0 si aucun). "prep" : préparation avant le début (10 par défaut).
+- "combos": true seulement pour du sac de frappe ou du shadow boxing (le coach annonce des enchaînements de coups).`;
+const RX_DUR=/(\d+)\s*:\s*(\d{2})(?!\d)|(\d+)\s*(?:minutes?|min|mn)(?![a-zà-ÿ])\.?(?:\s*(\d{1,2})(?:\s*s(?:ec(?:onde)?s?)?)?(?!\s*[\da-zà-ÿ]))?|(\d+)\s*(?:''|"|″|s(?:ec(?:onde)?s?)?)(?![a-zà-ÿ])|(\d+)\s*['’′](?![a-zà-ÿ'’])/gi;
+const RX_CNT=/(?:^|[^\wà-ÿ])[x×]\s*(\d+)|(\d+)\s*[x×](?![a-zà-ÿ])|(\d+)\s*(?:fois|rounds?|s[ée]ries?|tours?|sets?|cycles?)(?![a-zà-ÿ])/i;
+const RX_X=/(?:^|[^\wà-ÿ])[x×]\s*(\d+)(?!\d|\s*(?::|minutes?|min|mn|s(?:ec)?\b|secondes?|['’′″"]))/i;
+const RX_KEY=/\b(?:travail|effort|repos|r[ée]cup[ée]ration|r[ée]cup|pause)\b/i;
+const durOf=m=>m[1]!=null?+m[1]*60+ +m[2]:m[3]!=null?+m[3]*60+(+m[4]||0):m[5]!=null?+m[5]:+m[6]*60;
+function parseText(t){
+  const s=String(t||'').trim();if(!s)return null;
+  const a=s.indexOf('{'),b=s.lastIndexOf('}');
+  if(a>=0&&b>a){try{let o=JSON.parse(s.slice(a,b+1));if(o&&Array.isArray(o.workouts))o=o.workouts[0];if(o&&Array.isArray(o.exercises)&&o.exercises.length)return fix(Object.assign(o,{id:uid()}))}catch(e){}}
+  const w={name:'',mode:'int',prep:10,warm:0,cool:0,cycles:1,exRest:0,cycleRest:0,emomInt:60,emomN:10,amrapDur:720,exercises:[]};
+  for(let line of s.split(/\r?\n/)){
+    const bullet=/^\s*(?:[-*•·–]|\d+\s*[.)])\s+/.test(line);
+    line=line.replace(/^\s*(?:[-*•·–]|\d+\s*[.)])\s+/,'').replace(/[*_#>`]+/g,' ').replace(/\s+/g,' ').trim();
+    if(!line)continue;
+    const n=line.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'');
+    const D=[...line.matchAll(RX_DUR)].map(m=>({v:durOf(m),i:m.index,e:m.index+m[0].length}));
+    const d0=D.length?D[0].v:null,C=line.match(RX_X)||line.match(RX_CNT),cnt=C?+(C[1]||C[2]||C[3]):null,R=line.match(/(\d+)\s*\/\s*(\d+)(?!\s*(?:min|mn))/);
+    if(!bullet&&(/^(voici|voila|bien sur|bonne|n'hesite|j'espere|astuce|conseil|note)\b/.test(n)||(/:$/.test(n)&&!/echauff|calme|repos|emom|amrap|tabata/.test(n)))){if(!/^(voici|voila|bien sur|bonne|n'hesite|j'espere)\b/.test(n)&&!w.name&&!w.exercises.length&&!D.length)w.name=line.replace(/[:\s]+$/,'').slice(0,40);continue}
+    if(/echauff/.test(n)){if(d0!=null)w.warm=d0;continue}
+    if(/retour au calme|etirement|stretching/.test(n)&&d0!=null){w.cool=d0;continue}
+    if(/\bprepa(ration)?\b/.test(n)&&d0!=null){w.prep=d0;continue}
+    if(/repos entre (les |chaque |2 |deux )?(tours?|circuits?|cycles?|blocs?)/.test(n)&&d0!=null){w.cycleRest=d0;if(cnt)w.cycles=cnt;continue}
+    if(/repos entre (les |chaque )?exercices?/.test(n)&&d0!=null){w.exRest=d0;continue}
+    if(/\bemom\b/.test(n)){w.mode='emom';if(D.length>1){w.emomInt=D[0].v;w.emomN=Math.round(D[1].v/D[0].v)}else if(d0!=null)w.emomN=Math.round(d0/60);if(cnt)w.emomN=cnt;if(!w.name)w.name=line.slice(0,40);continue}
+    if(/\bamrap\b/.test(n)){w.mode='amrap';if(d0!=null)w.amrapDur=d0;if(!w.name)w.name=line.slice(0,40);continue}
+    if(/^(repos|recup|recuperation|pause)\b/.test(n)&&d0!=null&&!cnt){w.exRest=d0;continue}
+    if(!D.length&&!R&&cnt!=null&&/tours?|circuit|fois|repet|cycles?/.test(n)&&w.exercises.length+(/circuit/.test(n)?1:0)>0&&!bullet){w.cycles=cnt;continue}
+    if(!(D.length||R||cnt!=null||bullet||/tabata/.test(n)||(w.mode!=='int'&&w.name))){if(!w.name&&!w.exercises.length)w.name=line.replace(/[:\s]+$/,'').slice(0,40);continue}
+    let name;
+    if(w.mode!=='int')name=line;
+    else{
+      const k=line.search(RX_KEY),idx=[...D.map(d=>d.i),C?C.index:-1,R?R.index:-1,k].filter(i=>i>=0);
+      name=line.slice(0,idx.length?Math.min(...idx):line.length).replace(/[\s:–—\-(,=]+$/,'').trim();
+      if(!name)name=line.replace(RX_DUR,' ').replace(RX_CNT,' ').replace(/(\d+)\s*\/\s*(\d+)/,' ').replace(new RegExp(RX_KEY.source,'gi'),' ')
+        .replace(/(?:^|\s)(?:de|du|des|d'|en|pendant|puis|avec|et|par|chaque|tabata|au|aux|à|a|la|le|les|sur)(?=\s|$)/gi,' ').replace(/[,;:()\/–—\-+]/g,' ').replace(/\s+/g,' ').trim();
+    }
+    name=name.replace(/^[\s:–—\-]+/,'');
+    if(/^tabata\b/i.test(name)&&name.replace(/^tabata\b\s*:?\s*/i,''))name=name.replace(/^tabata\b\s*:?\s*/i,'');
+    name=name.charAt(0).toUpperCase()+name.slice(1,40);
+    let work=null,rest=null;
+    if(R&&!D.length){work=+R[1];rest=+R[2]}
+    D.forEach((d,j)=>{
+      const before=line.slice(j?D[j-1].e:0,d.i),after=line.slice(d.e,j<D.length-1?D[j+1].i:line.length);
+      const isR=/(?:repos|r[ée]cup\w*|pause|off)\s*:?\s*$/i.test(before)||(!/(?:travail|effort|on)\s*:?\s*$/i.test(before)&&/^\s*(?:de\s+)?(?:repos|r[ée]cup|pause|off)\b/i.test(after));
+      if(isR){if(rest==null)rest=d.v}else if(work==null)work=d.v;else if(rest==null)rest=d.v;
+    });
+    if(/tabata/.test(n)&&work==null){work=20;rest=10}
+    w.exercises.push({name,work:work==null?30:work,rest:rest==null?(/tabata/.test(n)?10:15):rest,rounds:cnt||(/tabata/.test(n)?8:1),combos:/\bsac\b|shadow|boxe/.test(n)});
+  }
+  if(!w.exercises.length)return null;
+  if(!w.name)w.name='Séance importée';
+  return fix(Object.assign(w,{id:uid()}));
+}
+$('#aiW').addEventListener('click',()=>{
+  openSheet(`<b>Créer une séance depuis un texte</b>
+    <p class="hint">1. Décrivez la séance voulue, copiez la consigne et collez-la dans ChatGPT, Claude ou une autre IA.</p>
+    <textarea id="aiDesc" placeholder="Ex. : 30 minutes de boxe au sac avec échauffement, et du gainage à la fin"></textarea>
+    <button class="filebtn" id="aiCopy">Copier la consigne pour l'IA</button>
+    <p class="hint">2. Collez ici la réponse de l'IA, ou n'importe quel texte qui décrit une séance (une ligne par exercice).</p>
+    <textarea id="aiTxt" placeholder="Collez la réponse ici"></textarea>
+    <div class="pkb"><button class="btn alt" data-close>Annuler</button><button class="btn" id="aiOk">Créer la séance</button></div>`);
+  $('#aiCopy').addEventListener('click',()=>copyText(AI_PROMPT($('#aiDesc').value.trim()),'Consigne copiée : collez-la dans votre IA'));
+  $('#aiOk').addEventListener('click',()=>{
+    const w=parseText($('#aiTxt').value);
+    if(!w)return toast('Aucun exercice reconnu : vérifiez le texte collé');
+    draft=w;isNew=true;closeSheet();renderEditor();show('edit');toast('Vérifiez la séance, puis touchez « Enregistrer »');
+  });
+});
 
 /* --- éditeur --- */
 let draft=null,isNew=false;
@@ -1376,7 +1609,7 @@ try{if('serviceWorker' in navigator&&location.protocol==='https:'){
   navigator.serviceWorker.addEventListener('controllerchange',()=>{if(wantReload){wantReload=false;location.reload()}});
 }}catch(e){}
 
-playIcon();renderHome();checkHash();
+playIcon();renderHome();checkHash();spCallback();if(spOn())spRefresh();
 window.addEventListener('hashchange',checkHash);
 }
 </script>
