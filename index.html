@@ -339,6 +339,19 @@ body.home .tabbar{display:grid}
 .ctrls button svg{width:28px;height:28px}
 .ctrls .big{width:92px;height:92px;background:var(--phink);color:var(--ph)}
 .ctrls .big svg{width:38px;height:38px}
+/* mini-lecteur Spotify pendant la séance */
+.rsp{display:flex;align-items:center;gap:10px;width:100%;max-width:520px;flex:none;padding:7px 8px 7px 7px;border-radius:18px;background:rgba(0,0,0,.16);color:inherit}
+.rsp[hidden]{display:none}
+.rsp img,.rsp .ph{width:42px;height:42px;border-radius:9px;flex:none;object-fit:cover;background:rgba(0,0,0,.2)}
+.rsp .mt{flex:1;min-width:0;text-align:start}
+.rsp .mt b,.rsp .mt small{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rsp .mt b{font-size:15px}
+.rsp .mt small{font-size:13px;opacity:.75;margin-top:1px}
+.rsp button{width:40px;height:40px;border-radius:50%;flex:none;display:grid;place-items:center;color:inherit}
+.rsp button svg{width:18px;height:18px}
+.rsp .pp{width:44px;height:44px;background:var(--phink);color:var(--ph)}
+.rsp .pp svg{width:20px;height:20px}
+@media(max-height:680px){.rsp img,.rsp .ph{display:none}.rsp{padding:4px 6px 4px 14px}}
 .run.paused #rTime{animation:blink 1.4s ease-in-out infinite}
 @keyframes blink{50%{opacity:.35}}
 @media (prefers-reduced-motion:reduce){.run,.hero{transition:none}#ring{transition:none}.run.paused #rTime{animation:none;opacity:.6}}
@@ -386,6 +399,8 @@ body.home .tabbar{display:grid}
 .run[data-th=nuit] .ctrls .big{width:84px;height:84px;border:0;background:var(--ph);color:#000000}
 .run[data-th=nuit] .amr button{background:var(--ph);color:#000000}
 .run[data-th=nuit] .amr button.m{background:transparent;border:1px solid var(--line2);color:var(--ink)}
+.run[data-th=nuit] .rsp{background:#0B0B0D;border:1px solid var(--line2);color:var(--ink)}
+.run[data-th=nuit] .rsp .pp{background:var(--ph);color:#000000}
 .run[data-th=nuit] .done b{color:var(--ok)}
 .run[data-th=nuit] .done .btn.alt{background:#1C1C1F;color:#EDEDEF}
 
@@ -423,6 +438,8 @@ body.home .tabbar{display:grid}
 .upc li em{font-style:normal;font-weight:700;font-variant-numeric:tabular-nums}
 .run[data-th=clair] .bar{display:none}
 .run[data-th=clair] .ctrls{padding-top:14px}
+.run[data-th=clair] .rsp{background:#F1F2F4;color:#0F1115;margin-top:12px;max-width:none}
+.run[data-th=clair] .rsp .pp{background:#111111;color:#FFFFFF}
 .run[data-th=clair] .ctrls button{width:60px;height:60px;background:#F1F2F4;color:#0F1115}
 .run[data-th=clair] .ctrls .big{width:84px;height:84px;background:#111111;color:#FFFFFF}
 
@@ -617,6 +634,7 @@ body.home .tabbar{display:grid}
     <div class="tl"><div class="tlh"><span>Déroulé de la séance</span><span id="rTlR"></span></div><div class="tlb" id="rTl" aria-hidden="true"></div></div>
     <div class="upc"><b>À venir</b><ul id="rUp"></ul></div>
     <div class="bar"><i id="rBar"></i></div>
+    <div class="rsp" id="rSp" hidden></div>
     <div class="ctrls">
       <button id="rPrev" aria-label="Précédent"></button>
       <button id="rPlay" class="big" aria-label="Pause"></button>
@@ -918,6 +936,16 @@ function renderSp(){
         ${spMsg?`<p class="msg">${esc(spMsg)}</p>`:''}`;
     }
   }
+  const r=$('#rSp');
+  if(r){
+    r.hidden=!spOn();
+    if(spOn()){
+      const it=spNow&&spNow.item,imgs=it?((it.album&&it.album.images)||it.images||[]):[],img=imgs.length?imgs[imgs.length-1].url:'',play=!!(spNow&&spNow.is_playing);
+      const sub=spMsg||(it?((it.artists||[]).map(a=>a.name).join(', ')||(it.show&&it.show.name)||'Spotify'):'Touchez lecture pour lancer Spotify');
+      r.innerHTML=`${img?`<img src="${esc(img)}" alt="">`:'<span class="ph" aria-hidden="true"></span>'}<div class="mt"><b>${esc(it?it.name:'Spotify')}</b><small>${esc(sub)}</small></div>
+        <button data-sp="prev" aria-label="Morceau précédent">${spSvg('prev')}</button><button class="pp" data-sp="toggle" aria-label="${play?'Mettre la musique en pause':'Lancer la musique'}">${spSvg(play?'pause':'play')}</button><button data-sp="next" aria-label="Morceau suivant">${spSvg('next')}</button>`;
+    }
+  }
   const s=$('#spSet');
   if(s&&!(document.activeElement&&document.activeElement.id==='spCid'))s.innerHTML=`
     <label class="tg col"><span>Client ID<small>Celui de votre app sur developer.spotify.com</small></span><input id="spCid" class="spin" type="text" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="Collez le Client ID" value="${esc(sp.cid)}"></label>
@@ -935,7 +963,7 @@ document.addEventListener('change',e=>{
   if(e.target.id==='spPl'){const u=e.target.value;e.target.value='';e.target.blur();if(u)spDo('list',u)}
   else if(e.target.id==='spCid'){const v=e.target.value.trim();if(v!==sp.cid){sp={cid:v,tok:'',ref:'',exp:0};spSave();spNow=spLists=null;spMsg=''}e.target.blur();renderSp()}
 });
-setInterval(()=>{if(document.visibilityState==='visible'&&$('#home').classList.contains('on')&&tab==='train'&&spOn())spRefresh()},10000);
+setInterval(()=>{if(document.visibilityState==='visible'&&spOn()&&(($('#home').classList.contains('on')&&tab==='train')||$('#run').classList.contains('on')))spRefresh()},10000);
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&spOn())spRefresh()});
 
 /* --- accueil et onglets --- */
@@ -1056,7 +1084,7 @@ $('#banners').addEventListener('click',e=>{
   else if(e.target.closest('#resBtn')){const r=store.get('resume',null);if(r&&r.w)start(r.w,{resume:r})}
   else if(e.target.closest('#resNo')){store.set('resume',null);renderBanners()}
 });
-function show(id){$$('.view').forEach(v=>v.classList.toggle('on',v.id===id));document.body.classList.toggle('home',id==='home');if(id!=='run')window.scrollTo(0,0);if(id==='home')renderHome()}
+function show(id){$$('.view').forEach(v=>v.classList.toggle('on',v.id===id));document.body.classList.toggle('home',id==='home');if(id!=='run')window.scrollTo(0,0);if(id==='home')renderHome();if(id==='run'&&spOn())spRefresh()}
 try{const sa=window.navigator.standalone||matchMedia('(display-mode: standalone)').matches;$('#inst').hidden=!!sa||!/iP(hone|ad|od)/.test(navigator.userAgent)}catch(e){}
 
 /* --- sauvegarde, import, partage --- */
@@ -1591,7 +1619,7 @@ $('#rStop').addEventListener('click',stopRun);
 $('#rAgain').addEventListener('click',()=>start(R.w));
 $('#rEnd').addEventListener('click',stopRun);
 /* toucher n'importe où (hors boutons) pour mettre en pause */
-$('#run').addEventListener('click',e=>{if(!settings.tapPause||!R||R.done||e.target.closest('button,.ovl'))return;setPaused(!R.paused)});
+$('#run').addEventListener('click',e=>{if(!settings.tapPause||!R||R.done||e.target.closest('button,.ovl,.rsp'))return;setPaused(!R.paused)});
 document.addEventListener('visibilitychange',()=>{
   if(document.visibilityState==='visible'){mixMode();try{AC&&AC.state!=='running'&&AC.resume()}catch(e){}try{REG&&REG.update()}catch(e){}
     if(R&&!R.done){tick();if(!R.paused)wake(true)}}
