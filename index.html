@@ -87,6 +87,7 @@ button:disabled{opacity:.3;cursor:default}
 :focus-visible{outline:3px solid var(--ink);outline-offset:2px}
 svg{display:block}
 [hidden]{display:none!important}
+.sr{position:absolute!important;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 .view{display:none;max-width:640px;margin:0 auto;padding:calc(var(--st) + 14px) max(var(--sr),18px) calc(var(--sb) + 28px) max(var(--sl),18px)}
 .view.on{display:block}
 #home{padding-bottom:calc(var(--sb) + 104px)}
@@ -248,6 +249,11 @@ h2{font:700 20px/1.2 var(--fH);margin:30px 0 12px}
 .pick .themes button.on{border-color:var(--acc)}
 .pick .themes b{font-size:16px}
 .obs{grid-template-columns:repeat(3,minmax(0,1fr))}
+.list.tpl{gap:6px;max-height:55vh;overflow:auto}
+.tpl li{list-style:none}
+.tpl .go{display:block;width:100%;text-align:start;padding:10px 14px;border-radius:14px;background:var(--sf2)}
+.tpl .nm{display:block;font-weight:700}
+.tpl .sm{display:block;color:var(--mu);font-size:14px}
 .row2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .add{width:100%;min-height:56px;border-radius:18px;border:2px dashed var(--line2);color:var(--mu);font-weight:700;margin-top:10px;padding:6px 10px}
 
@@ -685,7 +691,7 @@ body.home .tabbar{display:grid}
     <div class="seg lsort" id="lSort" role="group" aria-label="Ordre des séances"><button data-v="manual">Mon ordre</button><button data-v="recent">Récentes</button><button data-v="fav">Favoris</button></div>
     <ul class="list" id="list"></ul>
     <div class="row2"><button class="add" id="newW">+ Nouvelle séance</button><button class="add" id="rndW">Séance au hasard</button></div>
-    <button class="add" id="aiW">Créer depuis un texte (IA)</button>
+    <div class="row2"><button class="add" id="tplW">Choisir un modèle</button><button class="add" id="aiW">Créer depuis un texte (IA)</button></div>
   </div>
 
   <div class="tab" data-tab="stats" hidden>
@@ -713,6 +719,7 @@ body.home .tabbar{display:grid}
       <div class="tg"><span>Voix du coach</span><div class="seg" id="coach"><button data-v="f">Femme</button><button data-v="h">Homme</button></div></div>
       <div class="tg col"><span>Volume de la voix · <b id="vvV"></b></span><input type="range" min="0" max="200" step="5" data-vol="volVoice" aria-label="Volume de la voix"></div>
       <label class="tg"><span>Lire aussi les noms non enregistrés<small>Avec la voix de l'iPhone, qui coupe la musique pendant l'annonce</small></span><input type="checkbox" data-set="tts"><i></i></label>
+      <label class="tg"><span>Décompte vocal 3, 2, 1<small>La voix compte les 3 dernières secondes au lieu des bips</small></span><input type="checkbox" data-set="count"><i></i></label>
       <label class="tg"><span>Phrases de motivation<small>Une phrase lue au lancement de la séance</small></span><input type="checkbox" data-set="motiv"><i></i></label>
       <label class="tg"><span>Toucher l'écran pour pause<small>Pratique avec les gants</small></span><input type="checkbox" data-set="tapPause"><i></i></label>
       <label class="tg"><span>Garder l'écran allumé</span><input type="checkbox" data-set="wake"><i></i></label>
@@ -731,7 +738,7 @@ body.home .tabbar{display:grid}
     <p class="hint">La sauvegarde contient vos séances, votre historique et vos réglages. Elle sert aussi à les copier d'un appareil à l'autre. Tout est stocké sur ce téléphone seulement : faites-en une de temps en temps. <b id="bkDate"></b></p>
     <div class="inst" id="inst" hidden>Pour l'installer et l'utiliser sans réseau : dans <b>Safari</b>, touchez <b>Partager</b> puis <b>Sur l'écran d'accueil</b>.</div>
     <h2 id="sAbout">À propos</h2>
-    <div class="card btns"><div class="about"><b>Rounds</b><span id="appV">Version …</span></div><button id="obAgain">Revoir la présentation</button></div>
+    <div class="card btns"><div class="about"><b>Rounds</b><span id="appV">Version …</span></div><div class="about"><span>Hors ligne</span><span id="offV">…</span></div><button id="obAgain">Revoir la présentation</button></div>
     <p class="hint">Minuteur d'intervalles utilisable hors ligne. Vos séances et votre historique restent sur ce téléphone.</p>
   </div>
 </section>
@@ -780,6 +787,7 @@ body.home .tabbar{display:grid}
       <div class="dc"><div id="rPhase"></div><div id="rTime">0</div><div id="rRound"></div></div>
     </div>
     <div class="pips" id="rPips" aria-hidden="true"></div>
+    <div class="sr" id="rLive" aria-live="assertive" aria-atomic="true"></div>
     <div class="info">
       <div id="rEx"></div>
       <div class="combo" id="rCombo"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 10v4h4l5 4V6L8 10z"/><path d="M16.5 9a4 4 0 0 1 0 6"/></svg><span id="rComboT"></span></div>
@@ -882,7 +890,7 @@ if(!store.get('presets2',0)){
 }
 let workouts=raw.map(fix);
 let quick=Object.assign({work:20,rest:10,rounds:8,prep:10},store.get('quick',{}));
-let settings=Object.assign({sound:true,wake:true,motiv:true,coach:'f',clap:true,tapPause:true,volBell:100,volVoice:100,weekGoal:3,theme:'ring',tts:false},store.get('settings',{}));
+let settings=Object.assign({sound:true,wake:true,motiv:true,coach:'f',clap:true,tapPause:true,volBell:100,volVoice:100,weekGoal:3,theme:'ring',tts:false,count:false},store.get('settings',{}));
 if(!['off','low','normal','high'].includes(settings.talk))settings.talk=settings.voice===false?'off':'normal';
 if(!THEMES[settings.theme])settings.theme='ring';
 const saveW=()=>store.set('workouts',workouts);
@@ -1000,6 +1008,7 @@ const closeSheet=()=>$('#gs').classList.remove('on');
 $('#gs').addEventListener('click',e=>{if(e.target.id==='gs'||e.target.closest('[data-close]'))closeSheet()});
 let toastT=0;
 /* message avec bouton « Annuler » : la suppression est faite tout de suite, et peut être défaite pendant 6 s */
+function noteToast(m,ms=7000){const t=$('#toast');t.innerHTML=`<span>${esc(m)}</span><button id="tOk">OK</button>`;t.classList.add('on','act');clearTimeout(toastT);toastT=setTimeout(()=>t.classList.remove('on','act'),ms);$('#tOk').onclick=()=>{clearTimeout(toastT);t.classList.remove('on','act')}}
 function undoToast(m,fn){const t=$('#toast');t.innerHTML=`<span>${esc(m)}</span><button id="tUndo">Annuler</button>`;t.classList.add('on','act');clearTimeout(toastT);toastT=setTimeout(()=>t.classList.remove('on','act'),6000);$('#tUndo').onclick=()=>{clearTimeout(toastT);t.classList.remove('on','act');fn()}}
 function toast(m){const t=$('#toast');t.textContent=m;t.classList.remove('act');t.classList.add('on');clearTimeout(toastT);toastT=setTimeout(()=>t.classList.remove('on'),2600)}
 
@@ -1293,7 +1302,7 @@ function onboard(k=0){
     <div class="themes">${['ring','nuit','clair'].map(th=>`<button data-obt="${th}" class="${settings.theme===th?'on':''}"><span class="sw sw-${th}" aria-hidden="true">1:47</span><b>${THEMES[th].name}</b></button>`).join('')}</div>${nav('data-ob="1">Suivant')}`);
   else if(k===1)openSheet(`<b>Le coach</b>${dots}<p class="hint">Il annonce les exercices et le repos par-dessus votre musique, sans la couper.</p>
     <div class="seg wide obs"><button data-obv="f" class="${settings.talk!=='off'&&settings.coach==='f'?'on':''}">Femme</button><button data-obv="h" class="${settings.talk!=='off'&&settings.coach==='h'?'on':''}">Homme</button><button data-obv="off" class="${settings.talk==='off'?'on':''}">Sans voix</button></div>${nav('data-ob="2">Suivant')}`);
-  else openSheet(`<b>Testez le son</b>${dots}<p class="hint">Lancez votre musique si vous voulez, puis touchez « Tester ». Désactivez le mode silencieux de l'iPhone pour entendre la cloche et le coach.</p>
+  else openSheet(`<b>Testez le son</b>${dots}<p class="hint">Lancez votre musique si vous voulez, puis touchez « Tester ». Désactivez le mode silencieux de l'iPhone pour entendre la cloche et le coach, et gardez l'écran allumé pendant la séance : écran verrouillé, l'iPhone coupe les sons.</p>
     <button class="filebtn" id="obTest">Tester le son</button>${nav('data-close>C\'est parti')}`);
 }
 document.addEventListener('click',e=>{
@@ -1301,7 +1310,7 @@ document.addEventListener('click',e=>{
   if(b.id==='obAgain')return onboard(0);
   if(b.id==='obTest')return $('#tstSnd').click();
   if(b.dataset.obt){settings.theme=b.dataset.obt;saveS();applyTheme();renderHome();return onboard(0)}
-  if(b.dataset.obv){if(b.dataset.obv==='off')settings.talk='off';else{settings.coach=b.dataset.obv;if(settings.talk==='off')settings.talk='normal';unlockAudio();say('Salut, je suis ton coach.',0,true)}saveS();renderSettings();return onboard(1)}
+  if(b.dataset.obv){if(b.dataset.obv==='off')settings.talk='off';else{settings.coach=b.dataset.obv;askVoice();if(settings.talk==='off')settings.talk='normal';unlockAudio();say('Salut, je suis ton coach.',0,true)}saveS();renderSettings();return onboard(1)}
   onboard(+b.dataset.ob);
 });
 /* numéro de version : celui du cache hors ligne, sinon lu dans sw.js */
@@ -1310,6 +1319,9 @@ document.addEventListener('click',e=>{
   $('#appV').textContent=v?'Version '+v:''})();
 function bkDone(){store.set('lastBackup',Date.now());renderBkDate();renderBanners()}
 function renderBkDate(){const t=store.get('lastBackup',0);$('#bkDate').textContent=t?`Dernière sauvegarde : ${new Date(t).toLocaleDateString('fr-FR',{day:'numeric',month:'long',year:'numeric'})}.`:'Aucune sauvegarde pour le moment.'}
+/* VoiceOver : chaque bouton de choix annonce s'il est sélectionné */
+const syncPressed=()=>$$('.seg button,.themes button,.feel button').forEach(b=>b.setAttribute('aria-pressed',b.classList.contains('on')));
+new MutationObserver(syncPressed).observe(document.body,{subtree:true,childList:true,attributes:true,attributeFilter:['class']});
 function renderHome(){renderHeader();renderQuick();renderLists();renderStats();renderSettings();renderBanners();renderSp();renderBkDate()}
 
 function onList(e){
@@ -1342,7 +1354,7 @@ $('#themes').addEventListener('click',e=>{
 $('#settings').addEventListener('change',e=>{const k=e.target.dataset.set;if(k){settings[k]=e.target.checked;saveS()}});
 $('#settings').addEventListener('input',e=>{const k=e.target.dataset.vol;if(k){settings[k]=+e.target.value;saveS();applyVol();renderSettings()}});
 $('#talk').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;settings.talk=b.dataset.v;saveS();renderSettings()});
-$('#coach').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;settings.coach=b.dataset.v;saveS();renderSettings();unlockAudio();say('Salut, je suis ton coach.',0,true)});
+$('#coach').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;settings.coach=b.dataset.v;saveS();renderSettings();askVoice();unlockAudio();say('Salut, je suis ton coach.',0,true)});
 $('#tstSnd').addEventListener('click',()=>{unlockAudio();const was=settings.sound;settings.sound=true;SND.go();setTimeout(()=>{SND.stop();settings.sound=was},1600);setTimeout(()=>say('Salut, je suis ton coach.',0,true),3400)});
 $('#banners').addEventListener('click',e=>{
   if(e.target.closest('#updBtn')){wantReload=true;try{REG&&REG.waiting?REG.waiting.postMessage('skip'):location.reload()}catch(x){location.reload()}}
@@ -1513,6 +1525,22 @@ const MODE_HINT={int:'Chaque exercice enchaîne ses rounds avec son temps de rep
   amrap:'Faites le plus de tours possible du circuit dans le temps donné. Touchez « +1 tour » à chaque tour terminé.',
   chrono:'Le chrono monte sans limite. Touchez le drapeau pour noter un tour, et le carré pour terminer.'};
 const STYLE_OPTS=[['','Par défaut'],['ring','Ring'],['nuit','Nuit'],['clair','Clair']];
+/* modèles prêts à l'emploi : ouverts dans l'éditeur, rien n'est ajouté sans « Enregistrer » */
+const TEMPLATES=[
+  {name:'HIIT 20 minutes',prep:10,warm:180,cool:120,cycles:3,exRest:0,cycleRest:60,exercises:[{name:'Burpees',work:40,rest:20,rounds:1},{name:'Squats sautés',work:40,rest:20,rounds:1},{name:'Mountain climbers',work:40,rest:20,rounds:1},{name:'Pompes',work:40,rest:20,rounds:1},{name:'Fentes sautées',work:40,rest:20,rounds:1}]},
+  {name:'Tabata complet',prep:10,exRest:60,exercises:[{name:'Burpees',work:20,rest:10,rounds:8},{name:'Squats',work:20,rest:10,rounds:8},{name:'Pompes',work:20,rest:10,rounds:8},{name:'Abdos',work:20,rest:10,rounds:8}]},
+  {name:'Gainage 10 minutes',prep:10,cycles:2,exRest:0,cycleRest:45,exercises:[{name:'Planche',work:45,rest:15,rounds:1},{name:'Planche côté droit',work:30,rest:10,rounds:1},{name:'Planche côté gauche',work:30,rest:10,rounds:1},{name:'Hollow hold',work:30,rest:15,rounds:1},{name:'Superman',work:30,rest:15,rounds:1}]},
+  {name:'Mobilité douce',prep:10,exercises:[{name:'Cercles de bras',work:45,rest:10,rounds:1},{name:'Rotations du bassin',work:45,rest:10,rounds:1},{name:'Chat-vache',work:60,rest:10,rounds:1},{name:'Fente basse étirée',work:45,rest:10,rounds:2,note:'Un côté puis l\'autre'},{name:'Étirement des ischios',work:60,rest:10,rounds:1}]},
+  {name:'Boxe débutant',prep:10,exRest:60,exercises:[{name:'Shadow boxing',work:120,rest:60,rounds:3,combos:true},{name:'Sac de frappe',work:120,rest:60,rounds:3,combos:true}]},
+  {name:'Boxe 12 rounds',prep:10,exercises:[{name:'Sac de frappe',work:180,rest:60,rounds:12,combos:true}]},
+  {name:'Corde à sauter',prep:10,exercises:[{name:'Corde à sauter',work:60,rest:30,rounds:8}]},
+  {name:'EMOM 20 minutes',mode:'emom',prep:10,emomInt:60,emomN:20,exercises:[{name:'10 burpees'},{name:'15 squats'},{name:'10 pompes'},{name:'20 mountain climbers'}]},
+  {name:'AMRAP 20 minutes',mode:'amrap',prep:10,amrapDur:1200,exercises:[{name:'10 pompes'},{name:'15 squats'},{name:'20 abdos'},{name:'10 burpees'}]}
+];
+$('#tplW').addEventListener('click',()=>{
+  openSheet(`<b>Choisir un modèle</b><p class="hint">Il s'ouvre dans l'éditeur : ajustez-le, puis touchez « Enregistrer ».</p><ul class="list tpl">${TEMPLATES.map((w,i)=>{const f=fix(w);return `<li><button class="go" data-tpl="${i}"><span class="nm">${esc(f.name)}</span><span class="sm">${esc(summary(f))}</span></button></li>`}).join('')}</ul><button class="filebtn" data-close>Fermer</button>`);
+});
+$('#gs').addEventListener('click',e=>{const b=e.target.closest('[data-tpl]');if(!b)return;closeSheet();draft=fix(Object.assign({},TEMPLATES[+b.dataset.tpl],{id:uid()}));isNew=true;renderEditor();show('edit')});
 function randomW(){
   const pool=[...LIB].sort(()=>Math.random()-.5),n=4+Math.floor(Math.random()*3),work=[30,40,45][Math.floor(Math.random()*3)];
   return fix({id:'hasard',rnd:true,name:'Séance au hasard',prep:10,warm:60,cool:60,cycles:2,exRest:30,cycleRest:60,
@@ -1632,10 +1660,11 @@ const ring=(f=520,at=0,len=2.8,vol=1)=>play(t=>{
   strike(t,'bandpass',2600,.9*vol,.035);strike(t,'highpass',6000,.4*vol,.012);
   RING.forEach(([r,a,d])=>partial(f*r,a*vol*.38,len*d,t,.002))},at);
 const SND={
-  tick:()=>ring(1040,0,.3,.45),                                   // 3-2-1 : petit coup sec
-  go:()=>ring(520,0,3),                                           // début de round : DING
-  stop:()=>{ring(520,0,1.4);ring(520,.38,1.4);ring(520,.76,2.6)}, // fin de round : ding-ding-ding
-  prep:()=>ring(520,0,1.8,.6),
+  /* « a » : délai en secondes ; les sons sont programmés à l'avance sur l'horloge audio pour tomber pile */
+  tick:(a=0)=>ring(1040,a,.3,.45),                                   // 3-2-1 : petit coup sec
+  go:(a=0)=>ring(520,a,3),                                           // début de round : DING
+  stop:(a=0)=>{ring(520,a,1.4);ring(520,a+.38,1.4);ring(520,a+.76,2.6)}, // fin de round : ding-ding-ding
+  prep:(a=0)=>ring(520,a,1.8,.6),
   clap:()=>play(t=>[0,.14].forEach(o=>{strike(t+o,'bandpass',1800,1.6,.05,2.5);partial(950,.3,.06,t+o,.001);partial(2300,.14,.035,t+o,.001)})), // claquoir en bois
   done:()=>{for(let k=0;k<7;k++)ring(520,k*.22,k===6?3.2:1)}      // fin du combat : la cloche sonne en rafale
 };
@@ -1702,7 +1731,7 @@ function start(w,opt={}){
   const motiv=rs?!!rs.motiv:settings.motiv,quote=!rs&&motiv?pickMotiv():'';
   const segs=buildSegs(w,motiv);if(!segs.some(s=>s.t==='work'))return;
   const after=[];let acc=0;for(let i=segs.length-1;i>=0;i--){after[i]=acc;acc+=isFinite(segs[i].d)?segs[i].d:0}
-  R={w,segs,after,total:acc,i:0,quote,motiv,mode:w.mode,theme:w.theme||settings.theme,start:Date.now(),paused:false,pausedAt:0,beep:-1,last:{},cues:{},nextCombo:3,amrap:0,laps:[],act:0,runAt:Date.now()};
+  R={w,segs,after,total:acc,i:0,quote,motiv,mode:w.mode,theme:w.theme||settings.theme,start:Date.now(),paused:false,pausedAt:0,beep:-1,last:{},cues:{},nextCombo:3,amrap:0,laps:[],act:0,runAt:Date.now(),pre:-1};
   if(rs){R.i=Math.min(Math.max(0,rs.i|0),segs.length-1);R.start=Date.now()-Math.max(0,+rs.el||0)*1000;R.amrap=rs.amrap|0;R.laps=Array.isArray(rs.laps)?rs.laps:[];R.paused=true;R.pausedAt=Date.now();R.act=Math.max(0,+rs.act||0)}
   const run=$('#run');run.dataset.th=R.theme;
   run.classList.toggle('amrap',w.mode==='amrap');run.classList.toggle('chrono',w.mode==='chrono');run.classList.toggle('paused',R.paused);
@@ -1711,7 +1740,7 @@ function start(w,opt={}){
   $('#rName').textContent=w.name;$('#rDone').classList.remove('on');$('#rSheet').classList.remove('on');
   buildTimeline();show('run');enter(true);playIcon();
   const names=[...new Set(segs.filter(s=>s.t==='work'&&!s.amrap&&!s.chrono).map(spk))];
-  prefetch([quote,'Préparez-vous.','Repos.','Repos, respire bien.','Prochain exercice :','Dernier round !','Séance terminée. Bravo !','Échauffement.','Retour au calme.',"C'est parti !",'Chrono lancé.',...names,
+  prefetch([quote,'Préparez-vous.','Repos.','Repos, respire bien.','Prochain exercice :','Dernier round !','Séance terminée. Bravo !','Échauffement.','Retour au calme.',"C'est parti !",'Chrono lancé.','1','2','3',...names,
     ...(lvl()>=3?['Mi-temps !','Plus que dix secondes !','Dernière minute !',...ENC]:[]),...(segs.some(s=>s.combos)?COMBOS:[])]);
   if(!rs){
     const s0=segs[0],f=segs.find(s=>s.t==='work');
@@ -1719,6 +1748,8 @@ function start(w,opt={}){
     else cue(s0);
   }
   wake(true);clearInterval(iv);iv=setInterval(tick,200);tick();snap();
+  /* première séance : prévenir que l'iPhone coupe les sons écran verrouillé */
+  if(!rs&&!store.get('lockTip',0)){store.set('lockTip',1);setTimeout(()=>noteToast('Laissez l\'écran allumé : écran verrouillé, l\'iPhone met Rounds en veille (ni cloche ni voix).',9000),1200)}
 }
 const nextWork=i=>R.segs.slice(i+1).find(s=>s.t==='work');
 const exTxt=s=>s&&s.N>1&&!s.emom?`Exercice ${s.n}/${s.N}`:'';
@@ -1786,6 +1817,7 @@ function enter(quiet){
   }
   /* position dans le circuit et consigne de l'exercice (celui qui vient, pendant le repos) */
   const ns=s.t==='work'?s:(s.t==='rest'||s.t==='prep'||s.t==='warm')&&nw?nw:null;txt('#rNote',ns?[exTxt(ns),ns.note].filter(Boolean).join(' · '):'');
+  $('#rLive').textContent=[phaseName(s),s.t==='work'?s.name:nw&&s.t!=='cool'?'À suivre : '+nw.name:'',isFinite(s.d)?fmtLong(s.d):''].filter(Boolean).join(', ');
   $('#rPips').innerHTML=pipsHtml(s);
   markTimeline();
   if(!quiet)cue(s);
@@ -1793,19 +1825,22 @@ function enter(quiet){
 /* sons et annonces au début de chaque étape */
 /* nom à annoncer : enregistré, sinon « Exercice N » (enregistré de 1 à 12) plutôt que le silence ; la voix de l'iPhone seulement si l'option est active */
 const spk=s=>CLIP[vnorm(s.name)]||settings.tts||!(s.n>=1&&s.n<=12)?s.name:`Exercice ${s.n}`;
+const segSnd=(s,a=0)=>s.t==='work'?SND.go(a):s.t==='rest'||s.t==='cool'?SND.stop(a):SND.prep(a);
+/* son de début d'étape, sauf s'il a déjà été programmé à l'avance */
+const snd=s=>{if(R.pre===R.i){R.pre=-1;return}segSnd(s)};
 function cue(s){
   const prev=R.segs[R.i-1],nw=nextWork(R.i);
   if(s.t==='work'){
-    SND.go();
+    snd(s);
     if(s.chrono)sayL(1,'Chrono lancé.',900);
     else if(s.amrap)sayL(1,"C'est parti !",900);
     else if(s.emom){if(s.r===s.R&&s.R>1)sayL(2,'Dernier round !',900);else if(s.r===1||!prev||s.name!==prev.name)sayL(1,spk(s),900)}
     else if(s.r===1)sayL(1,spk(s),900);
     else if(s.r===s.R)sayL(2,'Dernier round !',900);
-  }else if(s.t==='rest'){SND.stop();if(s.long&&nw)sayL(1,['Repos, respire bien.','Prochain exercice :',spk(nw)],1500);else sayL(2,'Repos.',1500)}
-  else if(s.t==='warm'){SND.prep();sayL(1,'Échauffement.',900)}
-  else if(s.t==='cool'){SND.stop();sayL(1,'Retour au calme.',1500)}
-  else SND.prep();
+  }else if(s.t==='rest'){snd(s);if(s.long&&nw)sayL(1,['Repos, respire bien.','Prochain exercice :',spk(nw)],1500);else sayL(2,'Repos.',1500)}
+  else if(s.t==='warm'){snd(s);sayL(1,'Échauffement.',900)}
+  else if(s.t==='cool'){snd(s);sayL(1,'Retour au calme.',1500)}
+  else snd(s);
 }
 function showCombo(t){$('#rComboT').textContent=t.replace(/[.!]+$/,'').replace(/, /g,' · ');$('#run').classList.add('cmb')}
 /* pendant l'effort : claquement des 10 s, encouragements, enchaînements de coups */
@@ -1832,7 +1867,10 @@ function tick(){
   while(el>=s.d){R.start+=s.d*1000;R.i++;moved++;if(R.i>=R.segs.length){finish();return}s=R.segs[R.i];el=elNow()}
   if(moved)enter(el>1.5);
   const rem=s.d-el;
-  if(isFinite(s.d)){const sec=Math.ceil(rem-1e-3);if(!R.paused&&sec<=3&&sec>=1&&sec!==R.beep&&s.d>3&&sec-rem<.4){R.beep=sec;SND.tick()}}
+  /* 3-2-1 : chaque bip (ou chiffre dit) est programmé pour l'instant exact où l'écran passe à ce chiffre */
+  if(isFinite(s.d)&&!R.paused){const nx=Math.ceil(rem-1e-3)-1;if(nx>=1&&nx<=3&&s.d>3&&rem-nx<.35&&R.beep!==nx){R.beep=nx;if(settings.count&&lvl()>=1)say(String(nx),Math.max(0,(rem-nx)*1000-60));else SND.tick(rem-nx)}
+    /* cloche de l'étape suivante, programmée juste avant la bascule */
+    const ns=R.segs[R.i+1];if(ns&&rem<.3&&R.pre!==R.i+1){R.pre=R.i+1;segSnd(ns,rem)}}
   if(!R.paused&&s.t==='work')coach(s,el,rem);
   draw(s,el,rem);
   if(Date.now()-(R.snapAt||0)>2000)snap();
@@ -1858,7 +1896,7 @@ function setPaused(p){
   R.paused=p;$('#run').classList.toggle('paused',p);playIcon();tick();snap();
 }
 function playIcon(){const p=!R||R.paused;$('#rPlay').innerHTML=p?I.play:I.pause;$('#rPlay').setAttribute('aria-label',p?'Reprendre':'Pause')}
-function jump(i){R.i=i;R.start=now();enter(R.paused);tick()}
+function jump(i){R.pre=-1;R.i=i;R.start=now();enter(R.paused);tick()}
 /* reprise après fermeture de l'app : position enregistrée toutes les 2 s */
 function snap(){if(!R||R.done)return;R.snapAt=Date.now();store.set('resume',{w:R.w,motiv:R.motiv,i:R.i,el:Math.max(0,elNow()),amrap:R.amrap,laps:R.laps,act:actNow(),at:Date.now()})}
 /* temps réellement passé en séance (hors pauses) : « Suivant » ne le gonfle pas */
@@ -1932,16 +1970,19 @@ $('#rShare').addEventListener('click',()=>{if(!R)return;const url=location.origi
 $('#run').addEventListener('click',e=>{/* composedPath : le chemin d'origine du toucher, même si l'icône du bouton a été redessinée entre-temps */
 if(!settings.tapPause||!R||R.done||e.composedPath().some(n=>n.matches&&n.matches('button,.ovl,.rsp')))return;setPaused(!R.paused)});
 document.addEventListener('visibilitychange',()=>{
-  if(document.visibilityState==='visible'){mixMode();try{AC&&AC.state!=='running'&&AC.resume()}catch(e){}try{REG&&REG.update()}catch(e){}
+  if(document.visibilityState==='visible'){mixMode();if(R&&!R.done&&!R.paused&&R.hidAt&&Date.now()-R.hidAt>5000)noteToast('Écran verrouillé ou app quittée : le minuteur a continué, mais sans cloche ni voix. Gardez l\'écran allumé pendant la séance.');if(R)R.hidAt=0;try{AC&&AC.state!=='running'&&AC.resume()}catch(e){}try{REG&&REG.update()}catch(e){}
     if(R&&!R.done){tick();if(!R.paused)wake(true)}}
-  else if(R&&!R.done)snap();
+  else if(R&&!R.done){R.hidAt=Date.now();snap()}
 });
 document.addEventListener('keydown',e=>{if(!R||R.done||/INPUT|TEXTAREA/.test(e.target.tagName))return;if(e.code==='Space'){e.preventDefault();setPaused(!R.paused)}else if(e.key==='ArrowRight')$('#rSkip').click();else if(e.key==='ArrowLeft')$('#rPrev').click()});
 
 /* --- mises à jour de l'app --- */
 let REG=null,wantReload=false;
-try{if('serviceWorker' in navigator&&location.protocol==='https:'){
-  navigator.serviceWorker.register('sw.js').then(reg=>{REG=reg;
+/* la voix choisie se télécharge en arrière-plan (fichier par fichier) ; son avancement s'affiche dans À propos */
+const askVoice=()=>{try{navigator.serviceWorker.ready.then(r=>r.active&&r.active.postMessage({voices:settings.coach}))}catch(e){}};
+try{if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost')){
+  navigator.serviceWorker.addEventListener('message',e=>{const m=e.data||{};if(m.voice&&m.voice===settings.coach)$('#offV').textContent=m.have>=m.total?'Tout est prêt':`Voix du coach : ${m.have} / ${m.total}`});
+  navigator.serviceWorker.register('sw.js').then(reg=>{REG=reg;askVoice();
     const chk=()=>{if(reg.waiting&&navigator.serviceWorker.controller){updReady=true;if(!R)renderBanners()}};
     chk();reg.addEventListener('updatefound',()=>{const n=reg.installing;if(n)n.addEventListener('statechange',()=>{if(n.state==='installed')chk()})});
   }).catch(()=>{});
