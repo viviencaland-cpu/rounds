@@ -34,7 +34,7 @@ if(t==='clair')document.getElementById('mBar').setAttribute('content','default')
 @font-face{font-family:'Inter';src:url(fonts/inter-var.woff2) format('woff2');font-weight:100 900;font-display:swap}
 @font-face{font-family:'Archivo';src:url(fonts/archivo-var.woff2) format('woff2');font-weight:100 900;font-display:swap}
 
-:root{--st:env(safe-area-inset-top,0px);--sb:env(safe-area-inset-bottom,0px);--sl:env(safe-area-inset-left,0px);--sr:env(safe-area-inset-right,0px)}
+:root{--st:env(safe-area-inset-top,0px);--sb:env(safe-area-inset-bottom,0px);--sbt:max(var(--sb),30px);--sl:env(safe-area-inset-left,0px);--sr:env(safe-area-inset-right,0px)}
 [data-th=ring]{color-scheme:dark;--bg:#0E0E10;--sf:#1A181D;--sf2:#2A2730;--line:#26222A;--line2:#3A3540;--ink:#F5F1EA;--mu:#A8A29A;--acc:#E3A82B;--accInk:#141210;--link:#E3A82B;
   --play:#D7262E;--playInk:#FFFFFF;--tabOn:#E3A82B;--tabOff:#8E887F;--tint:rgba(255,255,255,.14);--uline:rgba(245,241,234,.4);--toastBg:#F5F1EA;--toastInk:#141210;
   --work:#D7262E;--workInk:#FFFFFF;--rest:#1F4FE0;--restInk:#FFFFFF;--prep:#E3A82B;--prepInk:#141210;--warm:#C2410C;--warmInk:#FFFFFF;--cool:#0F766E;--coolInk:#FFFFFF;
@@ -292,7 +292,7 @@ body.home .tabbar{display:grid}
 .foot button.alt{background:var(--sf2);color:var(--ink)}
 
 /* minuteur : structure commune */
-.run{position:fixed;inset:0;max-width:none;margin:0;flex-direction:column;align-items:center;justify-content:space-between;gap:10px;background:var(--ph);color:var(--phink);transition:background-color .35s;overflow:hidden;touch-action:manipulation;font-family:var(--fUI);padding:calc(var(--st) + 8px) max(var(--sr),18px) calc(var(--sb) + 18px) max(var(--sl),18px)}
+.run{position:fixed;inset:0;max-width:none;margin:0;flex-direction:column;align-items:center;justify-content:space-between;gap:10px;background:var(--ph);color:var(--phink);transition:background-color .35s;overflow:hidden;touch-action:manipulation;font-family:var(--fUI);padding:calc(var(--st) + 8px) max(var(--sr),18px) calc(var(--sbt) + 18px) max(var(--sl),18px)}
 .run.on{display:flex}
 .run[data-ph=work]{--ph:var(--work);--phink:var(--workInk)}
 .run[data-ph=rest]{--ph:var(--rest);--phink:var(--restInk)}
@@ -339,6 +339,8 @@ body.home .tabbar{display:grid}
 .ctrls button svg{width:28px;height:28px}
 .ctrls .big{width:92px;height:92px;background:var(--phink);color:var(--ph)}
 .ctrls .big svg{width:38px;height:38px}
+.ctrls button,.rsp button,.amr button{transition:transform .08s,opacity .08s}
+.ctrls button:active,.rsp button:active,.amr button:active{transform:scale(.92);opacity:.85}
 /* mini-lecteur Spotify pendant la séance */
 .rsp{display:flex;align-items:center;gap:10px;width:100%;max-width:520px;flex:none;padding:7px 8px 7px 7px;border-radius:18px;background:rgba(0,0,0,.16);color:inherit}
 .rsp[hidden]{display:none}
@@ -421,7 +423,7 @@ body.home .tabbar{display:grid}
 .run[data-th=clair] #rNext:not(.qt){display:none}
 .run[data-th=clair] .combo{background:rgba(0,0,0,.12)}
 .run[data-th=clair] .amr button.m{background:rgba(0,0,0,.12)}
-.run[data-th=clair] .lower{display:flex;flex-direction:column;width:100%;flex:none;margin-top:-26px;border-radius:26px 26px 0 0;background:#FFFFFF;position:relative;padding:20px max(var(--sr),22px) calc(var(--sb) + 18px) max(var(--sl),22px)}
+.run[data-th=clair] .lower{display:flex;flex-direction:column;width:100%;flex:none;margin-top:-26px;border-radius:26px 26px 0 0;background:#FFFFFF;position:relative;padding:20px max(var(--sr),22px) calc(var(--sbt) + 18px) max(var(--sl),22px)}
 .run[data-th=clair] .tl,.run[data-th=clair] .upc{display:block}
 .tlh{display:flex;justify-content:space-between;gap:10px;font-size:14px;font-weight:700;color:var(--mu)}
 .tlb{position:relative;display:flex;gap:3px;height:14px;margin-top:12px}
@@ -453,7 +455,7 @@ body.home .tabbar{display:grid}
 .ovl .btn{width:min(320px,100%);height:58px;border-radius:18px;font-weight:800;font-size:18px;background:#FFFFFF;color:#111111}
 .ovl .btn.alt{background:rgba(0,0,0,.2);color:#FFFFFF}
 .sheet{background:rgba(10,10,12,.72);justify-content:flex-end;padding:0}
-.sheet .pn{width:100%;max-width:520px;background:var(--sf);color:var(--ink);border-radius:26px 26px 0 0;padding:22px 18px calc(var(--sb) + 18px);display:grid;gap:10px}
+.sheet .pn{width:100%;max-width:520px;background:var(--sf);color:var(--ink);border-radius:26px 26px 0 0;padding:22px 18px calc(var(--sbt) + 18px);display:grid;gap:10px}
 .sheet .pn b{font-size:22px;margin-bottom:6px}
 .sheet .btn{width:100%}
 .sheet .btn.alt{background:var(--sf2);color:var(--ink)}
@@ -462,7 +464,7 @@ body.home .tabbar{display:grid}
 /* panneaux du bas */
 .pick{position:fixed;inset:0;z-index:50;display:none;align-items:flex-end;justify-content:center;background:rgba(8,8,10,.6)}
 .pick.on{display:flex}
-.pick .pn{width:100%;max-width:520px;max-height:92vh;overflow:auto;background:var(--sf);color:var(--ink);border-radius:26px 26px 0 0;padding:22px 18px calc(var(--sb) + 18px);display:grid;gap:16px}
+.pick .pn{width:100%;max-width:520px;max-height:92vh;overflow:auto;background:var(--sf);color:var(--ink);border-radius:26px 26px 0 0;padding:22px 18px calc(var(--sbt) + 18px);display:grid;gap:16px}
 .pick b{font-size:22px}
 .pick .hint{margin:0}
 .pkin{display:flex;align-items:center;justify-content:center;gap:10px}
@@ -789,6 +791,8 @@ function setVal(st,v){
   setP(scopeObj(s),k,v);st.querySelector('.val').textContent=shown(v,st.dataset.kind);
   if(s==='q'){store.set('quick',quick);updQuick()}else if(s==='g'){saveS();updGoal();renderHeader()}else updDraft();
 }
+/* sur iPhone, :active (retour visuel au toucher) ne s'applique que si la page écoute touchstart */
+document.addEventListener('touchstart',()=>{},{passive:true});
 let hold=null;
 const stopHold=()=>{clearTimeout(hold);hold=null};
 document.addEventListener('pointerdown',e=>{
@@ -1619,7 +1623,8 @@ $('#rStop').addEventListener('click',stopRun);
 $('#rAgain').addEventListener('click',()=>start(R.w));
 $('#rEnd').addEventListener('click',stopRun);
 /* toucher n'importe où (hors boutons) pour mettre en pause */
-$('#run').addEventListener('click',e=>{if(!settings.tapPause||!R||R.done||e.target.closest('button,.ovl,.rsp'))return;setPaused(!R.paused)});
+$('#run').addEventListener('click',e=>{/* composedPath : le chemin d'origine du toucher, même si l'icône du bouton a été redessinée entre-temps */
+if(!settings.tapPause||!R||R.done||e.composedPath().some(n=>n.matches&&n.matches('button,.ovl,.rsp')))return;setPaused(!R.paused)});
 document.addEventListener('visibilitychange',()=>{
   if(document.visibilityState==='visible'){mixMode();try{AC&&AC.state!=='running'&&AC.resume()}catch(e){}try{REG&&REG.update()}catch(e){}
     if(R&&!R.done){tick();if(!R.paused)wake(true)}}
