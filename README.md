@@ -4,8 +4,9 @@ Minuteur d'intervalles (Tabata, rounds de boxe, EMOM, AMRAP, chrono) pour iPhone
 C'est une app web : ouvrez le site dans Safari, puis Partager → « Sur l'écran d'accueil ».
 
 - `index.html` contient l’interface, le pilotage des séances et les cloches synthétisées.
-- `rounds.css` applique les styles V25 aux écrans Accueil, Séances, Minuteur et Suivi.
+- `rounds.css` applique les trois thèmes aux écrans Accueil, Séances, Minuteur et Suivi.
 - `rounds-core.js` gère les intervalles, le stockage local et le chargement des annonces.
+- `studio.js` gère les outils V27 de bibliothèque, les profils d’accueil, les blocs, les 100 exercices et le planning hebdomadaire.
 - `sw.js` gère le cache hors ligne. Exécuter `node tools/build_sw.js` avant chaque publication.
 - `voice/f`, `voice/h` : annonces vocales enregistrées (voix Piper « siwis » et « upmc/pierre »).
 - `fonts/` : polices Anton, Barlow, Inter et Archivo (licence SIL OFL, voir `fonts/LICENSES-OFL.txt`).

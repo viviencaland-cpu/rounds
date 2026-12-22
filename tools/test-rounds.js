@@ -5,7 +5,7 @@ const http=require('node:http'),fs=require('node:fs');
 const types={js:'text/javascript',html:'text/html; charset=utf-8',mp3:'audio/mpeg',woff2:'font/woff2',webmanifest:'application/manifest+json'};
 const server=http.createServer((req,res)=>{
   const file=req.url==='/'?'index.html':req.url.slice(1);
-  if(!/^(index\.html|rounds\.css|rounds-core\.js|sw\.js|manifest\.webmanifest|(?:icons|voice|fonts)\/[\w./-]+)$/.test(file)||file.includes('..'))return res.writeHead(404).end();
+  if(!/^(index\.html|rounds\.css|rounds-core\.js|studio\.js|sw\.js|manifest\.webmanifest|(?:icons|voice|fonts)\/[\w./-]+)$/.test(file)||file.includes('..'))return res.writeHead(404).end();
   fs.readFile(file,(err,buf)=>{
     if(err)return res.writeHead(404).end();
     // Exposer l’état uniquement sur ce serveur de test.
@@ -20,7 +20,7 @@ async function test(){
   try{
     const p=await browser.newPage({viewport:{width:390,height:844},isMobile:true,hasTouch:true});
     const errors=[];
-    p.on('pageerror',e=>{errors.push(e.message);console.error(e.message)});
+    p.on('pageerror',e=>{errors.push(e.message);console.error(e.stack)});
     p.setDefaultTimeout(4500);
     await p.goto('http://localhost:'+server.address().port+'/');
     await p.waitForLoadState('networkidle');
@@ -30,6 +30,33 @@ async function test(){
       const size=await p.evaluate(()=>[innerWidth,document.documentElement.scrollWidth]);
       assert.equal(size[0],size[1],name+' déborde '+size);
     }
+    await p.click('[data-do=custom]');await check('profiles');
+    for(let i=0;i<4;i++)await p.click('[data-do=profile'+i+']');
+    await p.click('[data-do=resetHome]');
+    await p.click('#gsP [data-close]');
+    await p.click('button[data-tab=list]');
+    await p.selectOption('#layout27','cards');await check('cards');
+    await p.click('#home [data-do=catalog]');await check('catalog');
+    assert.equal(await p.locator('#exerciseResults [data-detail]').count(),100);
+    await p.click('#gsP [data-close]');
+    await p.click('.tab[data-tab=list] [data-do=week]');await check('week');
+    await p.selectOption('[data-day="0"]','off');
+    await p.click('[data-do=repeatWeek]');await p.click('[data-do=nextWeek]');
+    assert.equal(await p.inputValue('[data-day="0"]'),'off');
+    await p.click('#gsP [data-close]');
+    await p.click('#newW');await p.click('[data-do=switchMode]');
+    await p.click('[data-do=addBlock]');await p.click('[data-do="newBlock:reps"]');
+    await p.fill('#edName','Séance mixte');await check('blocks');
+    await p.waitForTimeout(600);await p.reload();await p.click('button[data-tab=list]');
+    await p.click('#drafts [data-restore]');assert.equal(await p.inputValue('#edName'),'Séance mixte');
+    await p.click('#edSave');
+    await p.evaluate(()=>start(fix({mode:'mix', prep:0, name:'Test',blocks:[{type:'reps',items:[{name:'Squats',reps:8}]},{type:'rest',manual:true},{type:'work',items:[{seconds:5}]}]})));
+    await check('manual');await p.click('#validateStep');
+    assert.equal(await p.evaluate(()=>Object.values(R.reps).reduce((a,b)=>a+b,0)),8);
+    await p.click('#validateStep');assert.equal(await p.evaluate(()=>R.i),2);
+    assert.deepEqual(errors,[]);
+    if(process.env.STUDIO_ONLY)return;
+    await p.evaluate(()=>localStorage.clear());await p.reload();await p.waitForLoadState('networkidle');
     await check('home');
     await p.click('#toggleQuick');
     await p.click('#prepValue');

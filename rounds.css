@@ -245,3 +245,52 @@ html.still *,html.still *:before,html.still *:after{animation:none!important;tra
 #run .planPanel #planList{min-height:0}
 @media (max-width:365px){#run .planOptions button{flex-basis:85px}}
 @media (orientation:landscape) and (max-height:540px){#run .planOptions button{flex-basis:105px}}
+
+/* V27 */
+.srow,.shelf,#folderGrid,#batchBar,.matches27{display:flex;align-items:center;gap:8px;margin:9px 0}
+.srow{justify-content:space-between}
+.shelf,#folderGrid,#batchBar,.matches27{flex-wrap:wrap}
+.sgrid,#limits:not([hidden]){display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.srow>*,.sgrid>*,.sfield,.spin,.studio,.part{min-width:0;max-width:100%}
+.sbtn,.spin,.grip,.roundBtn,.matches27 button{color:var(--ink);background:var(--sf2);border:1px solid var(--line);border-radius:13px;font:600 13px var(--fUI);padding:9px 12px;min-height:44px}
+.sbtn:active,.sbtn.selected,.profiles .selected,.roundBtn{background:var(--acc);color:var(--accInk)}
+.sfield,.moveRow small,.homeMini small,.session .copy small{display:block;color:var(--mu);font:500 12px/1.45 var(--fUI);margin:6px 0;text-align:left}
+.spin{display:block;width:100%;margin:4px 0;font-size:16px;text-overflow:ellipsis}
+.libOptions .spin{font-size:13px;padding:8px;flex:1}
+.libOptions .sbtn,.srow .ib,.grip,.roundBtn{flex:none}
+.studio{padding:4px 0 16px;text-align:left;overflow-wrap:anywhere}
+.studio>.srow:first-child,.studio h3{font:700 21px var(--fH)}
+.studio summary{padding:14px 0;font-weight:600}
+.studio>details,.day,.moveRow,.moduleLine,.part{border-bottom:1px solid var(--line);padding:7px 0}
+.day>div,.moduleLine label,.moveRow button:first-child,.fold27{flex:1;text-align:left}
+.grip{touch-action:none;cursor:grab;color:var(--mu);padding:6px;font-size:19px}
+.dragging{opacity:.55;outline:2px solid var(--acc)}
+.moveRow,.moveRow button,.fold27{color:var(--ink);font:600 15px var(--fUI);min-height:44px}
+button.moveRow{width:100%}
+.moveRow>button.srow{justify-content:flex-start;margin:0}
+.figure{width:48px;height:50px;color:var(--link);flex:none}
+#homeModules>[data-module]:not([hidden]){margin:12px 0}
+.homeMini{width:100%;padding:16px;text-align:left;color:var(--ink)}
+.homeMini strong{font:700 20px var(--fH)}
+.condensed .card,.condensed .feature,.condensed .shortcuts button{padding:9px;min-height:48px}
+.condensed small,.condensed .vtitle,.condensed .strip{display:none}
+.bottomTools{justify-content:center;padding:15px 0}
+.session{touch-action:pan-y}
+.session .emblem{color:var(--tone,var(--link))}
+.batchCheck,.studio input[type=checkbox]{accent-color:var(--link);width:20px;height:20px;vertical-align:middle}
+.strip{display:flex;height:5px;gap:1px;overflow:hidden;border-radius:4px}
+.strip i{background:var(--line2)}
+.strip .work{background:var(--tone,var(--link))}
+.vlist:not([data-layout=cards]) .strip,.vlist:not([data-layout=cards]) .copy small{display:none}
+#home .vlist[data-layout=cards] li{background:var(--sf);border:1px solid var(--line);border-radius:18px;margin:10px 0;padding:9px}
+#home .vlist[data-layout=compact] .session{min-height:48px;padding-block:4px}
+#home .vlist[data-layout=compact] .emblem{display:none}
+.block27{padding:14px;margin:12px 0}
+.part{margin:8px 0}
+#simulation{text-align:center;padding:30px 0}
+#simulation b{display:block;font:52px var(--fN)}
+#validateStep{background:var(--ink);color:var(--bg);padding:14px 24px;border-radius:30px;font-weight:700}
+.manual #rAdd,[hidden]{display:none!important}
+.studio .srow>.sbtn{flex-shrink:0}
+.sfield .spin{box-sizing:border-box}
+#validateStep{margin-top:8px}
