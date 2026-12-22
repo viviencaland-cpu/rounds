@@ -1024,6 +1024,7 @@ summary{cursor:pointer;padding:12px 0;font-weight:700}
 <script src="./rounds-core.js"></script>
 <script src="./studio.js"></script>
 <script src="./training.js"></script>
+<script src="./signature.js"></script>
 <script>
 {
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
@@ -1430,6 +1431,7 @@ function setTab(t){
   tab=t;$$('#home .tab').forEach(x=>x.hidden=x.dataset.tab!==t);
   $$('#tabbar button').forEach(b=>{const on=b.dataset.tab===t;b.classList.toggle('on',on);if(on)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current')});
   window.scrollTo(0,0);
+  if(t==='train')v29.week();
   if(t==='train'&&spOn())spRefresh();
 }
 $('#tabbar').addEventListener('click',e=>{const b=e.target.closest('[data-tab]');if(b)setTab(b.dataset.tab)});
@@ -1451,7 +1453,7 @@ function renderQuick(){
   updQuick();
 }
 function wkRow(w,i,full){
-  const symbol=/boxe|frappe|combat/i.test(w.name)?'box':/tabata/i.test(w.name)?'bolt':w.mode==='chrono'?'timer':w.mode==='emom'?'cycle':w.mode==='amrap'?'timer':w.exercises.length>1?'rep':'bolt';
+  const symbol=/boxe|muay|kick|frappe|combat/i.test(w.name)?'box':/tabata/i.test(w.name)?'bolt':w.mode==='chrono'?'timer':w.mode==='emom'?'cycle':w.mode==='amrap'?'timer':w.exercises.length>1?'rep':'bolt';
   const id=esc(w.id),name=esc(w.name),duration=studio.duration(w);
   const short=w.mode==='mix'?pl(w.blocks.length,'bloc'):w.mode==='chrono'?'Chrono libre':w.mode==='emom'?pl(w.emomN,'intervalle'):w.exercises.length>1?pl(w.exercises.length,'exercice'):pl(w.exercises[0].rounds,'round');
   const label=w.mode==='chrono'?short:(symbol==='box'&&w.mode==='int'&&w.exercises.length===1?fmtLong(w.exercises[0].work)+' / '+fmtLong(w.exercises[0].rest):short)+' · '+duration;
@@ -1509,7 +1511,7 @@ function renderLists(){
   $('#countLabel').textContent=L.length?pl(L.length,'séance'):'Aucune séance';
   $('#list').innerHTML=L.map(w=>wkRow(w,workouts.indexOf(w),true)).join('')||'<li class="hint">Aucun résultat. Essayez « Toutes » ou modifiez vos filtres.</li>';
   studio.decorate(L,lu,org);
-  renderAgain();studio.home();
+  renderAgain();studio.home();v29.week();
 }
 function renderAgain(){
   const h=store.get('history',[])[0],last=h&&replayOf(h);
@@ -1517,7 +1519,7 @@ function renderAgain(){
   const name=w.name.replace(/\s+\d+ rounds?$/i,'');
   const titleSize=name.length>17?'long':name.length>8?'medium':'';
   const detail=w.mode==='mix'?pl(w.blocks.length,'bloc')+' · '+studio.duration(w):w.mode==='chrono'?'Chronomètre libre':(w.mode==='int'?pl(w.exercises.reduce((n,e)=>n+e.rounds,0)*w.cycles,'round'):w.mode.toUpperCase())+' · '+fmtLong(totalOf(w));
-  $('#again').innerHTML=`<div class="feature">${design.glove}<small>${last===w?'Dernière séance':studio.data().main==='today'?'Séance du jour':'Séance proposée'}</small><b class="${titleSize}">${esc(name||w.name)}</b><p>${esc(detail)}</p><button class="cta" data-again="${esc(w.id)}">${glyph('play')}${last===w?'Recommencer':'Démarrer'}</button></div>`;
+  $('#again').innerHTML=`<div class="feature">${/box|muay|kick|combat|frappe/i.test(w.name+w.category)?design.glove:'<span class="art alt29">'+glyph(w.mode==="chrono"?"timer":/force|muscu|corps|body/i.test(w.name)?"rep":"bolt")+"</span>"}<small>${last===w?'Dernière séance':studio.data().main==='today'?'Séance du jour':'Séance proposée'}</small><b class="${titleSize}">${esc(name||w.name)}</b><p>${esc(detail)}</p><button class="cta" data-again="${esc(w.id)}">${glyph('play')}${last===w?'Recommencer':'Démarrer'}</button></div>`;
 }
 const dayKey=t=>{const d=new Date(t);return d.getFullYear()*1e4+(d.getMonth()+1)*100+d.getDate()};
 function weekStart(){const d=new Date();d.setHours(0,0,0,0);d.setDate(d.getDate()-((d.getDay()+6)%7));return d.getTime()}
@@ -1616,7 +1618,7 @@ $('#runPrefs').addEventListener('change',e=>{
   else if(t.id==='focusDelay')settings.focusDelay=Number(t.value);
   saveS();motionPrefs();
 });
-function renderSettings(){
+function renderSettings(){v29.refresh();
   motionPrefs();
   $('#focusDelay').value=settings.focusDelay;
   $('#focusStyle').value=settings.focusStyle;
@@ -1677,7 +1679,7 @@ document.addEventListener('click',e=>{
 /* numéro de version : celui du cache hors ligne, sinon lu dans sw.js */
 (async()=>{let v=0;try{v=Math.max(0,...(await caches.keys()).map(x=>+((x.match(/^rounds-v(\d+)$/)||[])[1]||0)))}catch(e){}
   if(!v)try{v=+((await (await fetch('sw.js',{cache:'no-store'})).text()).match(/rounds-v(\d+)/)||[])[1]||0}catch(e){}
-  $('#appV').textContent=v===29?'Version 28.4':v?'Version '+v:''})();
+  $('#appV').textContent=v===30?'Version 29.6':v?'Version '+v:''})();
 function bkDone(){store.set('lastBackup',Date.now());renderBkDate();renderBanners()}
 function renderBkDate(){const t=store.get('lastBackup',0);$('#bkDate').textContent=t?`Dernière sauvegarde : ${new Date(t).toLocaleDateString('fr-FR',{day:'numeric',month:'long',year:'numeric'})}.`:'Aucune sauvegarde pour le moment.'}
 /* VoiceOver : chaque bouton de choix annonce s'il est sélectionné */
@@ -1867,6 +1869,8 @@ function applyImport(o){
     for(const [k,v] of Object.entries(o.reps)){if(!/^\d{8}$/.test(k))continue;const d=D[k]||{};for(const [n,c] of Object.entries(cleanReps(v)))d[n]=Math.max(d[n]||0,c);if(Object.keys(d).length)D[k]=d}
     store.set('reps',D)}
   if(o.settings&&typeof o.settings==='object'){const s=o.settings;
+    if(['auto','classic','circle','minimal'].includes(s.clock29))settings.clock29=s.clock29;
+    if(typeof s.gloves==='boolean')settings.gloves=s.gloves;
     if(['sport','coach','minimal'].includes(s.focusStyle))settings.focusStyle=s.focusStyle;
     if([0,5,10,20,30].includes(s.focusDelay))settings.focusDelay=s.focusDelay;
     ['sound','wake','motiv','clap','tapPause','tts','count','flip','motion','haptic','doubleTap','swipeSteps','swipePlan','holdLock'].forEach(k=>{if(typeof s[k]==='boolean')settings[k]=s[k]});
@@ -2394,6 +2398,7 @@ unlock.onpointercancel=unlock.onpointerup=unlock.onlostpointercapture=cancelRele
 unlock.onclick=e=>{if(e.detail===0)setLocked(false)};
 window.addEventListener('blur',cancelInput);
 function controlTarget(e){
+  if(settings.gloves&&e.target.closest('#rPlay'))return false;
   return e.composedPath().some(n=>n.matches?.('button,.ovl,.rsp,#shield,input,select'));
 }
 screenRun.addEventListener('pointerdown',e=>{
@@ -2401,6 +2406,7 @@ screenRun.addEventListener('pointerdown',e=>{
   R.activeAt=Date.now();
   if(!e.isPrimary||e.button!==0||controlTarget(e)){cancelInput();return}
   pointer={id:e.pointerId,x:e.clientX,y:e.clientY,start:Date.now()};
+  if(settings.gloves){longTimer=setTimeout(()=>{if(pointer&&R&&!R.done&&!R.paused){ignoreClick=Date.now()+450;setPaused(true);tactile()}},650);return}
   if(settings.holdLock)longTimer=setTimeout(()=>{
     if(pointer&&!R?.done&&R){ignoreClick=Date.now()+550;setLocked(true)}
   },700);
@@ -2417,6 +2423,7 @@ screenRun.addEventListener('pointerup',e=>{
   ignoreClick=Date.now()+400;
   clearTimeout(tapTimer);tapTimer=null;
   if(Date.now()-p.start>1000||!R||R.done||R.locked||activePanel)return;
+  if(settings.gloves)return;
   if(settings.swipePlan&&dy< -55&&-dy>Math.abs(dx)*1.25){
     if(screenRun.classList.contains('focused'))$('#focusMode').click();
     showPlan();
@@ -2430,6 +2437,7 @@ screenRun.addEventListener('click',e=>{
   if(!R||R.done||R.locked||activePanel||controlTarget(e)||Date.now()<ignoreClick)return;
   R.activeAt=Date.now();
   if(screenRun.classList.contains('focused'))return $('#focusMode').click();
+  if(settings.gloves){if(R.paused){if(tapTimer){clearTimeout(tapTimer);tapTimer=null;setPaused(false)}else tapTimer=setTimeout(()=>tapTimer=null,420)}return}
   const session=R,index=R.i;
   const tap=()=>{
     tapTimer=null;
@@ -2473,7 +2481,7 @@ function start(w,opt={}){
   const after=[];let acc=0;for(let i=segs.length-1;i>=0;i--){after[i]=acc;acc+=isFinite(segs[i].d)?segs[i].d:0}
   R={w,segs,edits,mixedEffort:rs?.mixedEffort||0,seriesId:rs?.seriesId||Date.now(),restTime:rs?.restTime||0,calls:rs?.calls||0,manual:segs.some(x=>!isFinite(x.d)&&!x.chrono),effort:new Map(rs?.effort||[]),activeAt:Date.now(),after,total:acc,i:0,quote,motiv,mode:w.mode,theme:w.theme||settings.theme,start:Date.now(),paused:false,pausedAt:0,beep:-1,last:{},cues:{},nextCombo:3,amrap:0,laps:[],act:0,runAt:Date.now(),pre:-1,reps:{},repMap:{}};rpUndo=[];
   if(rs){R.i=Math.min(Math.max(0,rs.i|0),segs.length-1);R.start=Date.now()-Math.max(0,+rs.el||0)*1000;R.amrap=rs.amrap|0;R.laps=Array.isArray(rs.laps)?rs.laps:[];R.paused=true;R.pausedAt=Date.now();R.act=Math.max(0,+rs.act||0);R.reps={...rs.reps};R.repMap={...rs.repMap}}
-  const run=$('#run');run.dataset.th=R.theme;
+  const run=$('#run');run.dataset.th=R.theme;run.dataset.clock=v29.style(R.theme);run.classList.toggle('gloves',!!settings.gloves);
   resetControls();run.classList.toggle('flipped',!!settings.flip);run.dataset.focus=settings.focusStyle;
   run.classList.remove('focused');$('#focusMode').setAttribute('aria-pressed','false');
   if(R.theme==='clair')$('#run .lower').prepend($('#run .info'));
@@ -2640,13 +2648,13 @@ function tick(){
 }
 function draw(s,el,rem){
   const fin=isFinite(s.d),sec=fin?Math.max(0,Math.ceil(rem-1e-3)):Math.floor(el);
-  const tv=fin&&s.d<60?String(sec):fmt(sec);
-  if(R.last['#rTime']!==tv){const e=$('#rTime'),cls=tv.length>5?'hh':tv.length>2?'mm':'';const resize=e.className!==cls||e.textContent.length!==tv.length;e.className=cls;txt('#rTime',tv);if(resize)fitTime();animateDigit(e,fin&&sec<=3&&sec>0)}
+  const tv=fin&&s.d<60?String(sec):fmt(sec).padStart(5,"0");$('#run').classList.toggle('final29',fin&&sec<=5);
+  if(R.last['#rTime']!==tv){const e=$('#rTime'),cls=tv.length>5?'hh':tv.length>2?'mm':'';const resize=e.className!==cls||e.textContent.length!==tv.length;e.className=cls;txt('#rTime',tv);if(resize)fitTime();animateDigit(e,fin&&sec<=5&&sec>0)}
   txt('#rPhase',R.paused?'En pause':phaseLabel(s));
   const f=fin?Math.min(1,Math.max(0,rem)/s.d):(el%60)/60;
   if(R.progress)R.progress.style.setProperty('--progress',((1-f)*100)+'%');
   $('#ring').style.strokeDashoffset=(CIRC*(1-f)).toFixed(1);
-  if(R.theme==='nuit'){const a=2*Math.PI*f,x=(100+92*Math.cos(a)).toFixed(1),y=(100+92*Math.sin(a)).toFixed(1);for(const id of ['#ringDot','#ringGlow']){const c=$(id);c.setAttribute('cx',x);c.setAttribute('cy',y)}}
+  if($('#run').dataset.clock==='circle'){const a=2*Math.PI*f,x=(100+92*Math.cos(a)).toFixed(1),y=(100+92*Math.sin(a)).toFixed(1);for(const id of ['#ringDot','#ringGlow']){const c=$(id);c.setAttribute('cx',x);c.setAttribute('cy',y)}}
   if(!fin){txt('#rTotal',s.chrono?fmt(el):'À votre rythme')}else if(R.mode==='chrono'){txt('#rTotal','')}
   else{const left=Math.max(0,rem)+R.after[R.i];txt('#rTotal',(R.manual?'Chronométré · ':'Temps restant · ')+fmt(Math.ceil(left)));$('#rBar').style.width=Math.max(0,(1-left/Math.max(1,R.total))*100).toFixed(2)+'%';
     if(R.theme==='clair')$('#rMk').style.left=`calc(${((R.before[R.i]+Math.min(s.d,Math.max(0,el)))/R.tlTotal*100).toFixed(2)}% - 1.5px)`}
@@ -2668,7 +2676,7 @@ function fitRun(reset){const r=$('#run');if(!R||R.done||!r.classList.contains('o
   fitTime()}
 /* la bande du bas de l'écran (hors de la page sur iPhone) prend la couleur de l'étape */
 const paintEdge=()=>{const r=$('#run');document.documentElement.style.background=R&&!R.done?(R.theme==='clair'?'#FFFFFF':R.theme==='nuit'?'#000000':getComputedStyle(r).getPropertyValue('--ph').trim()):''};
-function fitTime(){const e=$('#rTime'),max=$('.dial').clientWidth*(R&&R.theme==='nuit'?.74:.94);e.style.transform='';const w=e.offsetWidth;if(w>max)e.style.transform=`scale(${(max/w).toFixed(3)})`}
+function fitTime(){const e=$('#rTime'),max=$('.dial').clientWidth*(R&&$('#run').dataset.clock==='circle'?.74:.94);e.style.transform='';const w=e.offsetWidth;if(w>max)e.style.transform=`scale(${(max/w).toFixed(3)})`}
 let fitFrame;
 function requestFit(){
   if(!R||R.done)return;
@@ -2780,7 +2788,7 @@ $('#validateStep').onclick=()=>{
   R.i++;R.start=now();
   if(R.i>=R.segs.length)finish();else jump(R.i);
 };
-$('#rPlay').addEventListener('click',()=>setPaused(!R.paused));
+$('#rPlay').addEventListener('click',e=>{if(!settings.gloves||!e.detail)setPaused(!R.paused)});
 $('#rSkip').addEventListener('click',()=>{if(!R||R.done)return;if(R.segs[R.i].target)return $('#validateStep').click();if(R.segs[R.i].chrono||R.i>=R.segs.length-1)finish();else jump(R.i+1)});
 $('#rPrev').addEventListener('click',()=>{if(!R||R.done)return;if(R.segs[R.i].chrono){if(!R.paused)lap();return}jump(elNow()>2||R.i===0?R.i:R.i-1)});
 $('#rPlus').addEventListener('click',()=>{if(!R||R.done)return;R.amrap++;SND.tick();txt('#rRound',`Tours : ${R.amrap}`);if(R.amrap<=120)sayL(2,String(R.amrap));snap()});
@@ -2817,6 +2825,7 @@ try{if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hos
 
 const studio=createStudio({$,$$,getWorkouts:()=>workouts,getDraft:()=>draft,setDraft:w=>draft=w,settings,saveW,fix,uid,esc,glyph,I,toast,undoToast,openSheet,closeSheet,buildSegs,fmt,fmtLong,weekStart,dayKey,repAll,renderHome,renderLists,setTab,openEditor,editNew,renderEditor,updDraft,start,quickW,libreW,vnorm,segLabel});
 const sport28=training({$,$$,esc,store,studio,openSheet,closeSheet,editNew,fix,start,renderHome,stopRun,settings,toast,fmtLong,dayKey,weekStart,repAll,run:()=>R,current:()=>draft,saveW,all:()=>workouts,uid});
+const v29=signature({$,$$,glyph,esc,settings,saveS,renderHome,applyTheme,studio,store,dayKey,weekStart,workouts:()=>workouts,fmtLong,toast,applyVol});
 playIcon();renderHome();checkHash();spCallback();if(spOn())spRefresh();
 // Le guide reste disponible depuis les réglages.
 window.addEventListener('hashchange',checkHash);

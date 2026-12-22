@@ -142,7 +142,7 @@ function progress(){
  $('#insights28').onclick=e=>{if(e.target.dataset.minute)$('#date28').textContent=e.target.ariaLabel};
 }
 $('#stats').insertAdjacentHTML('afterend','<div id="insights28"></div>');
-$('#rEnd').insertAdjacentHTML('beforebegin','<div id="extra28"><p></p><textarea maxlength="400" rows="2" placeholder="Note personnelle" aria-label="Note personnelle"></textarea><div class="srow">'+button('image28','Carte image')+button('plan28','Reprogrammer')+'</div><input type="date" aria-label="Date de séance" hidden id="when28">'+button('confirm28','Planifier')+'</div>');
+$('#rEnd').insertAdjacentHTML('beforebegin','<div id="extra28"><p></p><textarea maxlength="400" rows="2" placeholder="Note personnelle" aria-label="Note personnelle"></textarea><details id="export29"><summary>Format et statistiques</summary><select class="spin" id="size29" aria-label="Format de la carte"><option value="1350">Classique · 1080 × 1350</option><option value="1920">Story · 1080 × 1920</option><option value="1080">Carré · 1080 × 1080</option></select><div class="shelf">'+['Durée','Rounds','Répétitions','Effort','Objectif','Date'].map((l,i)=>'<label><input id="card29'+i+'" type="checkbox" checked> '+l+'</label>').join('')+'</div></details><div class="srow">'+button('image28','Carte image')+button('plan28','Reprogrammer')+'</div><input type="date" aria-label="Date de séance" hidden id="when28">'+button('confirm28','Planifier')+'</div>');
 const localDate=d=>String(dayKey(d)).replace(/(....)(..)(..)/,'$1-$2-$3');
 function summary(r,ok){
  const box=$('#extra28');box.hidden=!ok;if(!ok)return;
@@ -169,14 +169,21 @@ function summary(r,ok){
  $('#image28').onclick=()=>shareCard(r);
 }
 async function shareCard(r){
- const canvas=document.createElement('canvas');canvas.width=1080;canvas.height=1350;
+ const canvas=document.createElement('canvas');canvas.width=1080;canvas.height=+$("#size29").value;
  const g=canvas.getContext('2d'),css=getComputedStyle($('#run')),color=k=>css.getPropertyValue('--'+k).trim();
  g.fillStyle=color('bg')||'#101014';g.fillRect(0,0,1080,1350);
- function line(t,y,size,ink){g.fillStyle=color(ink)||'#fff';g.font='bold '+size+'px Arial';g.fillText(t,80,y,920)}
- line('ROUNDS',155,96,'link');line(new Date().toLocaleDateString('fr-FR'),244,42,'ink');
- line(r.w.name,465,78,'ink');line(fmtLong(r.act),705,154,'link');
- line((hist().find(h=>h.t===r.recT)?.rounds||0)+' rounds   /   '+total(r)+' reps',870,60,'ink');
- line('SÉANCE TERMINÉE',1220,52,'link');
+ const h=canvas.height,ring=r.theme==='ring',night=r.theme==='nuit',accent=color('link');
+ const show=i=>$('#card29'+i).checked;
+ function line(t,y,size,ink='ink',display=false){g.fillStyle=color(ink);g.font=(display&&ring?'400 ':night?'450 ':'750 ')+size+'px '+(display&&ring?'Anton':r.theme==='clair'?'Archivo':'Inter');g.fillText(t,78,y,924)}
+ const row=hist().find(x=>x.t===r.recT)||{};
+ line('ROUNDS',140,86,'link',true);
+ (ring?['#e12632','#fafafa','#275dff']:[accent]).forEach((c,i)=>{g.fillStyle=c;g.fillRect(0,200+14*i,1080,6)});
+ if(show(5))line(new Date().toLocaleDateString('fr-FR',{dateStyle:'long'}),h-65,34);
+ line(r.w.name,h*.36,72,'ink',true);
+ if(show(0))line(fmtLong(r.act),h*.545,142,'link',true);
+ const stats=[show(1)&&(row.rounds||0)+' rounds',show(2)&&total(r)+' reps',show(3)&&fmtLong(row.effort||0)+' d’effort'].filter(Boolean);
+ line(stats.join('   /   '),h*.69,48);
+ line(show(4)&&hist().filter(x=>x.done&&x.t>=weekStart()).length>=settings.weekGoal?'OBJECTIF HEBDOMADAIRE ATTEINT':'SÉANCE TERMINÉE',h*.84,48,'link',true);
  canvas.toBlob(async blob=>{
  if(!blob)return;
  const file=new File([blob],'Rounds.png',{type:'image/png'});

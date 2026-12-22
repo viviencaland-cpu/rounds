@@ -5,7 +5,7 @@ const http=require('node:http'),fs=require('node:fs');
 const types={js:'text/javascript',html:'text/html; charset=utf-8',mp3:'audio/mpeg',woff2:'font/woff2',webmanifest:'application/manifest+json'};
 const server=http.createServer((req,res)=>{
   const file=req.url==='/'?'index.html':req.url.slice(1);
-  if(!/^(index\.html|rounds\.css|rounds-core\.js|studio\.js|training\.js|sw\.js|manifest\.webmanifest|(?:icons|voice|fonts)\/[\w./-]+)$/.test(file)||file.includes('..'))return res.writeHead(404).end();
+  if(!/^(index\.html|rounds\.css|rounds-core\.js|studio\.js|training\.js|signature\.js|sw\.js|manifest\.webmanifest|(?:icons|voice|fonts)\/[\w./-]+)$/.test(file)||file.includes('..'))return res.writeHead(404).end();
   fs.readFile(file,(err,buf)=>{
     if(err)return res.writeHead(404).end();
     // Exposer l’état uniquement sur ce serveur de test.
@@ -30,6 +30,24 @@ async function test(){
       const size=await p.evaluate(()=>[innerWidth,document.documentElement.scrollWidth]);
       assert.equal(size[0],size[1],name+' déborde '+size);
     }
+    await p.click('button[data-tab=set]');await check('settings29');
+    await p.click('#prefs29 details:first-of-type summary');
+    await p.selectOption('#clock29','circle');await check('preview29');
+    for(const theme of ['ring','clair','nuit']){
+      for(const clock of ['classic','circle','minimal']){
+        await p.evaluate(([t,c])=>{settings.theme=t;settings.clock29=c;applyTheme();start({name:'Muay-thaï',prep:0,exercises:[{name:'Jab · Cross · Low kick',work:180,rest:60,rounds:8}]});R.start-=24000},[theme,clock]);
+        await check(theme+'-'+clock);
+        assert.equal(await p.isVisible('.dial svg'),clock==='circle');
+        await p.evaluate(()=>stopRun());
+      }
+    }
+    await p.evaluate(()=>{settings.gloves=true;start({name:'Test gants',prep:0,exercises:[{work:60}]})});
+    await p.locator('#rTime').click({delay:800});assert.ok(await p.evaluate(()=>R.paused));
+    await p.waitForTimeout(500);await p.locator('#rTime').dblclick({delay:50});
+    assert.ok(await p.evaluate(()=>!R.paused));await p.evaluate(()=>{settings.gloves=false;stopRun()});
+    await p.evaluate(()=>{settings.gloves=true;settings.clock29='minimal';start({name:'Chrono libre',mode:'chrono',prep:0})});
+    assert.ok(await p.isVisible('#rSkip'));await p.evaluate(()=>{settings.gloves=false;stopRun()});
+    await p.evaluate(()=>{settings.theme='ring';settings.clock29='auto';applyTheme();renderHome();setTab('train')});
     await p.click('#generate28');
     for(const n of [5,10,15,20,30,45,60])await p.selectOption('#mins28',String(n));
     await p.selectOption('#sport28','Muay-thaï');await check('generator');
@@ -55,10 +73,14 @@ async function test(){
     await p.click('[data-do=resetHome]');
     await p.click('#gsP [data-close]');
     await p.click('button[data-tab=list]');
-    await p.selectOption('#layout27','cards');await check('cards');
+    await p.click('#filters');await p.selectOption('#layout27','cards');await p.click('#filters');await check('cards');
     await p.click('#home [data-do=catalog]');await check('catalog');
     assert.equal(await p.locator('#exerciseResults [data-detail]').count(),112);
-    await p.selectOption('#groupSelect','Boxe');
+    assert.equal(await p.locator('#exerciseResults .figure').count(),112);
+    await p.click('[data-detail="0"]');await p.click('#fav29');await check('move29');
+    await p.click('[data-do=catalogBack]');await p.check('#showStar29');
+    assert.equal(await p.locator('#exerciseResults [data-detail]').count(),1);
+    await p.uncheck('#showStar29');await p.selectOption('#groupSelect','Boxe');
     await p.fill('#exerciseQuery','muay thai');
     assert.equal(await p.locator('#exerciseResults [data-detail]').count(),12);
     await p.click('#gsP [data-close]');
@@ -196,6 +218,12 @@ async function test(){
     });
     await p.click('#image28');await p.waitForFunction(()=>window.card?.size>1000);
     assert.equal(await p.evaluate(()=>window.card.type),'image/png');
+    await p.click('#export29 summary');
+    for(const h of [1080,1920,1350]){
+      await p.selectOption('#size29',String(h));await p.evaluate(()=>window.card=null);
+      await p.click('#image28');await p.waitForFunction(()=>window.card?.size>1000);
+      assert.deepEqual(await p.evaluate(async()=>{const b=await createImageBitmap(window.card);return [b.width,b.height]}),[1080,h]);
+    }
     await p.evaluate(()=>{delete navigator.share;Object.defineProperty(navigator,'canShare',{configurable:true,value:()=>false})});
     const download=p.waitForEvent('download',{timeout:15000});await p.click('#image28');
     assert.equal((await download).suggestedFilename(),'Rounds.png');
