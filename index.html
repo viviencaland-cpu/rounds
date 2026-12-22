@@ -684,8 +684,16 @@ body.home .tabbar{display:grid}
 .rpn button{height:48px;padding:0 18px;border-radius:12px;background:var(--acc);color:var(--accInk);font-weight:800}
 .rpb{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
 .rpb button{height:68px;border-radius:18px;background:var(--goBg);color:var(--goInk);font-weight:800;font-size:24px;font-variant-numeric:tabular-nums}
-.rpb button:active,.rpu button:active{transform:scale(.95)}
-.rpu{display:grid;grid-template-columns:1fr 3fr;gap:8px}
+.rpb button:active,.rpu button:not(:disabled):active{transform:scale(.95)}
+.rpu{display:flex;gap:8px}
+#rpM{flex:0 0 22%}
+#rpU{flex:1;min-width:0;padding:0 10px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+/* pause et suivant / terminer : le panneau cache ceux de l'écran de séance */
+.rpu .k{flex:0 0 52px;display:grid;place-items:center}
+.rpu .k svg{width:20px;height:20px}
+.rp.solo .rpu .k{display:none}
+/* le panneau est ouvert : les messages passent en haut pour ne pas couvrir les boutons */
+.rp.on~.toast{bottom:auto;top:calc(var(--st) + 70px)}
 .rpu button{height:46px;border-radius:14px;background:var(--sf2);color:var(--ink);font-weight:700;font-variant-numeric:tabular-nums}
 .rpu button:disabled{opacity:.4}
 .again.cnt .pl{background:var(--sf2);color:var(--ink);font-weight:800;font-size:17px}
@@ -703,7 +711,7 @@ body.home .tabbar{display:grid}
   .rp:not(.solo) .pn{width:52%;border-radius:22px 0 0 0;padding-bottom:max(var(--sb),12px)}
   .rp .pn{gap:8px}.rpb button{height:56px}
 }
-.toast{position:fixed;left:50%;bottom:calc(var(--sb) + 92px);transform:translate(-50%,20px);opacity:0;pointer-events:none;z-index:60;background:var(--toastBg);color:var(--toastInk);font-weight:700;border-radius:14px;padding:12px 18px;max-width:calc(100% - 36px);text-align:center;transition:opacity .25s,transform .25s}
+.toast{position:fixed;left:50%;width:max-content;bottom:calc(var(--sb) + 92px);transform:translate(-50%,20px);opacity:0;pointer-events:none;z-index:60;background:var(--toastBg);color:var(--toastInk);font-weight:700;border-radius:14px;padding:12px 18px;max-width:calc(100% - 36px);text-align:center;transition:opacity .25s,transform .25s}
 .toast.on{opacity:1;transform:translate(-50%,0)}
 .toast.act{pointer-events:auto;display:flex;align-items:center;gap:16px;padding:6px 8px 6px 18px}
 .toast.act button{min-height:44px;padding:0 12px;border-radius:10px;font-weight:800;color:inherit;text-decoration:underline;text-underline-offset:3px}
@@ -732,6 +740,7 @@ body.home .tabbar{display:grid}
       <div id="qPrep"></div>
       <button class="go-big" id="qGo"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4.5v15l12.5-7.5z" fill="currentColor"/></svg>Démarrer</button>
     </div>
+    <button class="again" id="libGo"><span class="mt"><small>Chrono et compteur de répétitions</small><b>Séance libre</b></span><span class="pl" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M7 4.5v15l12.5-7.5z" fill="currentColor"/></svg></span></button>
     <div id="repCard"></div>
     <h2 id="musH">Musique</h2>
     <div class="card mus" id="mus"></div>
@@ -825,7 +834,7 @@ body.home .tabbar{display:grid}
   <div class="rpc" id="rpL" role="group" aria-label="Exercice compté"></div>
   <form class="rpn" id="rpNew" hidden><input id="rpI" maxlength="30" placeholder="Nom de l'exercice" aria-label="Nom de l'exercice" autocomplete="off" enterkeyhint="done"><button>OK</button></form>
   <div class="rpb" role="group" aria-label="Ajouter des répétitions"><button data-rp="1">+1</button><button data-rp="3">+3</button><button data-rp="5">+5</button><button data-rp="10">+10</button></div>
-  <div class="rpu"><button data-rp="-1" id="rpM" aria-label="Retirer une répétition">−1</button><button id="rpU"></button></div>
+  <div class="rpu"><button data-rp="-1" id="rpM" aria-label="Retirer une répétition">−1</button><button id="rpU"></button><button class="k" id="rpP"></button><button class="k" id="rpK"></button></div>
 </div></div>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
@@ -1004,6 +1013,8 @@ function kindOf(w){
   const e=w.exercises,tab=e.length===1&&e[0].work===20&&e[0].rest===10;
   return {key:'int',tag:tab?'Tabata':'Intervalles',n:String(works),unit:'rounds',icon:'bars'};
 }
+/* séance libre : le chrono part tout de suite et le compteur de répétitions s'ouvre */
+const libreW=()=>fix({id:'libre',name:'Séance libre',mode:'chrono',prep:0,exercises:[{name:''}]});
 const quickW=()=>fix({id:'rapide',name:'Tabata rapide',prep:quick.prep,exercises:[{name:'Tabata',work:quick.work,rest:quick.rest,rounds:quick.rounds}]});
 
 /* --- valeurs réglables (steppers) et saisie manuelle --- */
@@ -1250,7 +1261,7 @@ function renderLists(){
 }
 /* accueil : refaire la dernière séance en un geste */
 function renderAgain(){
-  const h=store.get('history',[])[0],w=h&&((h.id&&workouts.find(x=>x.id===h.id))||workouts.find(x=>x.name===h.name)||(h.name==='Tabata rapide'?quickW():null));
+  const h=store.get('history',[])[0],w=h&&((h.id&&workouts.find(x=>x.id===h.id))||workouts.find(x=>x.name===h.name)||(h.name==='Tabata rapide'?quickW():h.id==='libre'?libreW():null));
   const el=$('#again');if(!w){el.innerHTML='';return}
   const d=Math.round((new Date().setHours(0,0,0,0)-new Date(h.t).setHours(0,0,0,0))/864e5),when=d<=0?'aujourd\'hui':d===1?'hier':`il y a ${d} jours`;
   el.innerHTML=`<button class="again" data-again="${esc(w.id)}"><span class="mt"><small>Refaire la dernière séance · ${when}</small><b>${esc(w.name)}</b></span><span class="pl" aria-hidden="true">${I.play}</span></button>`;
@@ -1437,6 +1448,8 @@ $('#rp').addEventListener('click',e=>{
   if(e.target===$('#rp'))return closeReps();
   const b=e.target.closest('button');if(!b)return;
   if(b.dataset.rp)repAdd(+b.dataset.rp);
+  else if(b.id==='rpP')$('#rPlay').click();
+  else if(b.id==='rpK'){if(R&&(R.mode==='chrono'||R.i>=R.segs.length-1))closeReps();$('#rSkip').click()}
   else if(b.id==='rpU'){const u=rpUndo.pop();if(u)repWrite(u.n,-u.k,u.day)}
   else if('rnew' in b.dataset){$('#rpNew').hidden=false;$('#rpI').value='';$('#rpI').focus()}
   else if(b.dataset.rn){$('#rpNew').hidden=true;repPick(b.dataset.rn)}
@@ -1458,8 +1471,9 @@ $('#list').addEventListener('click',onList);
 $('#listTop').addEventListener('click',onList);
 $('#orgBtn').addEventListener('click',()=>{org=!org;renderLists()});
 $('#lSort').addEventListener('click',e=>{const b=e.target.closest('[data-v]');if(!b)return;settings.listSort=b.dataset.v;saveS();renderLists()});
-$('#again').addEventListener('click',e=>{const b=e.target.closest('[data-again]');if(!b)return;const id=b.dataset.again;start(id==='rapide'?quickW():workouts.find(x=>x.id===id))});
+$('#again').addEventListener('click',e=>{const b=e.target.closest('[data-again]');if(!b)return;const id=b.dataset.again;start(id==='rapide'?quickW():id==='libre'?libreW():workouts.find(x=>x.id===id))});
 $('#qGo').addEventListener('click',()=>start(quickW()));
+$('#libGo').addEventListener('click',()=>start(libreW()));
 $('#newW').addEventListener('click',()=>openEditor(null));
 $('#rndW').addEventListener('click',()=>{draft=randomW();isNew=!workouts.some(w=>w.id===draft.id);renderEditor();show('edit')});
 $('#statsX').addEventListener('click',e=>{
@@ -1855,7 +1869,7 @@ const elNow=()=>(now()-R.start)/1000;
 function start(w,opt={}){
   unlockAudio();hush();
   w=fix(w);const rs=opt.resume;
-  const motiv=rs?!!rs.motiv:settings.motiv,quote=!rs&&motiv?pickMotiv():'';
+  const motiv=w.id==='libre'?false:rs?!!rs.motiv:settings.motiv,quote=!rs&&motiv?pickMotiv():'';
   const segs=buildSegs(w,motiv);if(!segs.some(s=>s.t==='work'))return;
   const after=[];let acc=0;for(let i=segs.length-1;i>=0;i--){after[i]=acc;acc+=isFinite(segs[i].d)?segs[i].d:0}
   R={w,segs,after,total:acc,i:0,quote,motiv,mode:w.mode,theme:w.theme||settings.theme,start:Date.now(),paused:false,pausedAt:0,beep:-1,last:{},cues:{},nextCombo:3,amrap:0,laps:[],act:0,runAt:Date.now(),pre:-1,reps:{},repMap:{}};rpUndo=[];
@@ -1865,7 +1879,7 @@ function start(w,opt={}){
   $('#rPrev').innerHTML=w.mode==='chrono'?I.flag:I.prev;$('#rPrev').setAttribute('aria-label',w.mode==='chrono'?'Noter un tour':'Précédent');
   $('#rSkip').innerHTML=w.mode==='chrono'?I.stop:I.next;$('#rSkip').setAttribute('aria-label',w.mode==='chrono'?'Terminer':'Suivant');
   $('#rName').textContent=w.name;$('#rDone').classList.remove('on');$('#rSheet').classList.remove('on');
-  buildTimeline();show('run');enter(true);playIcon();
+  closeReps();buildTimeline();show('run');enter(true);playIcon();if(w.id==='libre')openReps();
   const names=[...new Set(segs.filter(s=>s.t==='work'&&!s.amrap&&!s.chrono).map(spk))];
   prefetch([quote,'Préparez-vous.','Repos.','Repos, respire bien.','Prochain exercice :','Dernier round !','Séance terminée. Bravo !','Échauffement.','Retour au calme.',"C'est parti !",'Chrono lancé.','1','2','3',...names,
     ...(lvl()>=3?['Mi-temps !','Plus que dix secondes !','Dernière minute !',...ENC]:[]),...(segs.some(s=>s.combos)?COMBOS:[])]);
@@ -2039,7 +2053,8 @@ function setPaused(p){
   if(p){R.pausedAt=Date.now();R.act+=(Date.now()-R.runAt)/1000;hush()}else{R.start+=Date.now()-R.pausedAt;R.runAt=Date.now();unlockAudio()}
   R.paused=p;$('#run').classList.toggle('paused',p);playIcon();tick();snap();
 }
-function playIcon(){const p=!R||R.paused;$('#rPlay').innerHTML=p?I.play:I.pause;$('#rPlay').setAttribute('aria-label',p?'Reprendre':'Pause')}
+function playIcon(){const p=!R||R.paused;$('#rPlay').innerHTML=p?I.play:I.pause;$('#rPlay').setAttribute('aria-label',p?'Reprendre':'Pause');
+  $('#rpP').innerHTML=$('#rPlay').innerHTML;$('#rpP').setAttribute('aria-label',p?'Reprendre':'Pause');$('#rpK').innerHTML=$('#rSkip').innerHTML;$('#rpK').setAttribute('aria-label',$('#rSkip').getAttribute('aria-label'))}
 function jump(i){R.pre=-1;R.i=i;R.start=now();enter(R.paused);tick()}
 /* reprise après fermeture de l'app : position enregistrée toutes les 2 s */
 function snap(){if(!R||R.done)return;R.snapAt=Date.now();store.set('resume',{w:R.w,motiv:R.motiv,i:R.i,el:Math.max(0,elNow()),amrap:R.amrap,laps:R.laps,act:actNow(),reps:R.reps,repMap:R.repMap,at:Date.now()})}
