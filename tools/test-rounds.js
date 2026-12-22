@@ -5,13 +5,13 @@ const http=require('node:http'),fs=require('node:fs');
 const types={js:'text/javascript',html:'text/html; charset=utf-8',mp3:'audio/mpeg',woff2:'font/woff2',webmanifest:'application/manifest+json'};
 const server=http.createServer((req,res)=>{
   const file=req.url==='/'?'index.html':req.url.slice(1);
-  if(!/^(index\.html|rounds-core\.js|sw\.js|manifest\.webmanifest|(?:icons|voice|fonts)\/[\w./-]+)$/.test(file)||file.includes('..'))return res.writeHead(404).end();
+  if(!/^(index\.html|rounds\.css|rounds-core\.js|sw\.js|manifest\.webmanifest|(?:icons|voice|fonts)\/[\w./-]+)$/.test(file)||file.includes('..'))return res.writeHead(404).end();
   fs.readFile(file,(err,buf)=>{
     if(err)return res.writeHead(404).end();
     // Exposer l’état uniquement sur ce serveur de test.
     if(file==='index.html')buf=buf.toString().replace('playIcon();renderHome();checkHash();',
       'Object.assign(window,{totalOf,quickW,settings,applyTheme,renderHome,setTab,finish,start,stopRun,store,setPaused});Object.defineProperty(window,"R",{get:()=>R});playIcon();renderHome();checkHash();');
-    res.writeHead(200,{'Content-Type':types[file.split('.').pop()]||'application/octet-stream'}).end(buf);
+    res.writeHead(200,{'Content-Type':file.endsWith('.css')?'text/css':types[file.split('.').pop()]||'application/octet-stream'}).end(buf);
   });
 });
 async function test(){
@@ -31,6 +31,7 @@ async function test(){
       assert.equal(size[0],size[1],name+' déborde '+size);
     }
     await check('home');
+    await p.click('#toggleQuick');
     await p.click('#prepValue');await p.click('#pkC [data-x="0"]');
     assert.equal((await p.textContent('#qTotal')).replaceAll('\u00a0',' '),'3 min 50');
     await p.click('#prepValue');await p.click('#pkC [data-x="10"]');
@@ -55,7 +56,46 @@ async function test(){
     assert.deepEqual(await p.evaluate(()=>[R.i,R.paused]),[1,true]);
     await p.click('#rClose');await p.click('#rStop');
     await p.setViewportSize({width:390,height:844});
+    await p.click('button[data-tab=train]');
+    await p.click('#libGo');
+    assert.equal(await p.isVisible('#rp'),false);
+    await p.click('#rClose');await p.click('#rStop');
+    for(const theme of ['ring','nuit','clair']){
+      await p.evaluate(t=>{
+        settings.theme=t;applyTheme();renderHome();setTab('train');
+        document.documentElement.style.setProperty('--st','47px');
+        document.documentElement.style.setProperty('--sb','34px');
+        document.documentElement.style.setProperty('--sbt','34px');
+      },theme);
+      await check(theme+'Home');
+      assert.equal(await p.locator('#tabbar button.on svg').count(),1);
+      await p.click('button[data-tab=list]');
+      await check(theme+'List');
+      await p.locator('#list .session').filter({hasText:'Boxe'}).first().click();
+      await p.click('#rSkip');
+      await check(theme+'Boxe');
+      assert.equal(await p.textContent('#rPhase'),'Round 1 / 6');
+      await p.click('#focusMode');
+      assert.equal(await p.isVisible('#rSkip'),false);
+      await p.click('#rTime');
+      assert.equal(await p.isVisible('#rSkip'),true);
+      await p.click('#rSkip');
+      await check(theme+'Rest');
+      await p.setViewportSize({width:667,height:375});
+      await p.evaluate(()=>document.documentElement.removeAttribute('style'));
+      await check(theme+'Landscape');
+      await p.click('#rClose');await p.click('#rStop');
+      await p.setViewportSize({width:390,height:844});
+    }
     await p.click('button[data-tab=list]');await check('list');
+    await p.fill('#query','boxe');
+    assert.ok(await p.locator('#list .session').count()>0);
+    await p.fill('#query','');
+    await p.locator('#list .more').first().click();await p.click('#moveFolder');
+    await p.fill('#folderName','Salle');await p.click('#folderSave');
+    await p.click('[data-v=folder]');await p.selectOption('#folderFilter','f:Salle');
+    assert.equal(await p.locator('#list .session').count(),1);
+    await p.click('[data-v=manual]');
     await p.locator('#list .more').first().click();await p.click('#gsP [data-fav]');
     assert.equal(await p.locator('#list .more.on').count(),1);
     await p.click('#newW');await check('edit');
@@ -70,6 +110,7 @@ async function test(){
     for(const theme of ['ring','nuit','clair']){
       await p.evaluate(t=>{settings.theme=t;applyTheme();renderHome();setTab('train')},theme);
       await check(theme);
+      if(!await p.isVisible('#qGo'))await p.click('#toggleQuick');
       await p.click('#qGo');await p.click('#rPlay');await check(theme+'Run');
       await p.click('#rClose');await p.click('#rStop');
     }
@@ -78,6 +119,9 @@ async function test(){
     await p.evaluate(()=>{R.act=200;finish()});
     await check('finish');
     await p.click('#rEnd');await check('stats');
+    await p.click('#goalEdit');
+    await p.click('#goalSettings .ctl .pl');
+    assert.match(await p.textContent('#statsMeter'),/1 \/ 4/);
     await p.click('.lastResult .replay');
     assert.equal(await p.evaluate(()=>R.total),240);
     await p.evaluate(()=>stopRun());
@@ -108,6 +152,7 @@ async function test(){
     }
     await p.context().setOffline(true);await p.reload();
     await p.waitForSelector('#resBtn');
+    assert.equal(await p.locator('.feature').evaluate(el=>getComputedStyle(el).height),'218px');
     assert.deepEqual(errors,[]);
     console.log('Parcours et reprise hors ligne OK');
   }finally{await browser.close()}

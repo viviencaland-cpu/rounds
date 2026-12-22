@@ -811,6 +811,7 @@ summary{cursor:pointer;padding:12px 0;font-weight:700}
   *,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}
 }
 </style>
+<link rel="stylesheet" href="./rounds.css">
 </head>
 <body class="home">
 
@@ -818,45 +819,53 @@ summary{cursor:pointer;padding:12px 0;font-weight:700}
   <div id="banners"></div>
 
   <div class="tab" data-tab="train">
-    <div class="hdate" id="hDate"></div>
-    <div class="hrow">
-      <h1>Rounds</h1>
-      <div class="wtxt"><b id="hWk"></b><span>séances cette semaine</span></div>
-      <div class="wring" id="hRingBox" role="img"><svg viewBox="0 0 46 46" aria-hidden="true"><circle class="t" cx="23" cy="23" r="19"/><circle id="hRing" cx="23" cy="23" r="19"/></svg><span id="hWk2" aria-hidden="true"></span></div>
-    </div>
-    <div class="ropes" aria-hidden="true"><i></i><i></i><i></i></div>
-    <div class="wdots" id="hDots"></div>
-    <div class="wcard"><div class="wcr"><div><span>Cette semaine</span><b id="hWk3"></b></div><em id="hStreak"></em></div><div class="mini" aria-hidden="true"><i id="hBar"></i></div></div>
+    <div class="vhead"><h1>Rounds</h1><button id="weekLink" class="vgoal" data-goto="stats"></button></div>
+    <div class="vline"></div>
     <div id="again"></div>
-    <div class="quick">
-      <div id="firstTip" hidden><span>Gardez l’écran allumé pour entendre les sons.</span><button class="lnk" id="tryBell">Tester</button><button id="hideTip" aria-label="Masquer ce conseil">×</button></div>
+    <h2 class="vtitle">Démarrage rapide</h2>
+    <div class="shortcuts">
+      <button id="toggleQuick" aria-expanded="false" aria-controls="quickPanel">Tabata</button>
+      <button id="libGo">Chrono</button>
+      <button data-reps id="quickReps">Répétitions</button>
+    </div>
+    <div id="firstTip" hidden><span>Gardez l’écran allumé pour entendre les sons.</span><button class="lnk" id="tryBell">Tester</button><button id="hideTip" aria-label="Masquer ce conseil">×</button></div>
+    <div class="quick" id="quickPanel" hidden>
       <div class="qt"><h2>Tabata rapide</h2><span id="qTotal"></span></div>
       <div class="qv" id="qVals"></div>
       <div id="qPrep"></div>
       <button class="go-big" id="qGo"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4.5v15l12.5-7.5z" fill="currentColor"/></svg>Démarrer</button>
     </div>
-    <div class="h2row"><h2>Mes séances</h2><button class="lnk" data-goto="list">Tout voir</button></div>
-    <ul class="list" id="listTop"></ul>
-    <div class="utilities">
-    <button class="again" id="libGo"><span class="mt"><b>Chrono libre</b></span><span class="pl" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M7 4.5v15l12.5-7.5z" fill="currentColor"/></svg></span></button>
-    <div id="repCard"></div>
-    </div>
+    <div class="vhead sub"><h2 id="bestTitle">Mes favoris</h2><button class="lnk" data-goto="list">Tout voir →</button></div>
+    <ul class="vlist" id="listTop"></ul>
+    <div id="repCard" hidden></div>
     <h2 id="musH">Musique</h2>
     <div class="card mus" id="mus"></div>
 
   </div>
 
   <div class="tab" data-tab="list" hidden>
-    <div class="h2row"><h1>Séances</h1><button class="lnk" id="orgBtn">Organiser</button></div>
-    <div class="row2"><button class="add" id="newW">+ Créer une séance</button><button class="add" id="rndW">Séance au hasard</button></div>
-    <div class="seg lsort" id="lSort" role="group" aria-label="Ordre des séances"><button data-v="manual">Mon ordre</button><button data-v="recent">Récentes</button><button data-v="fav">Favoris</button></div>
-    <ul class="list" id="list"></ul>
+    <div class="vhead"><h1>Séances</h1><button id="newW" class="roundBtn" aria-label="Créer une séance"></button></div>
+    <div class="vline"></div>
+    <div id="findArea">
+      <div class="find"><span id="lens"></span><input id="query" type="search" aria-label="Rechercher une séance" placeholder="Rechercher une séance"><button id="filters" aria-label="Filtrer par durée et type" aria-expanded="false"></button></div>
+      <div id="limits" hidden>
+        <select id="typeFilter" aria-label="Type de séance"><option value="">Tous les types</option><option value="int">Intervalles</option><option value="emom">EMOM</option><option value="amrap">AMRAP</option><option value="chrono">Chrono</option></select>
+        <select id="durationFilter" aria-label="Durée"><option value="">Toute durée</option><option value="1">Moins de 15 min</option><option value="2">15 à 30 min</option><option value="3">Plus de 30 min</option></select>
+      </div>
+      <div id="lSort" role="group" aria-label="Afficher les séances"><button data-v="manual">Toutes</button><button data-v="fav">Favoris</button><button data-v="recent">Récentes</button><button data-v="folder">Dossiers</button></div>
+      <select id="folderFilter" aria-label="Dossier" hidden></select>
+    </div>
+    <div class="vhead count"><span id="countLabel" aria-live="polite"></span><button class="lnk" id="orgBtn">Organiser</button></div>
+    <ul class="vlist" id="list"></ul>
+    <button class="add" id="rndW">Séance au hasard</button>
     <div class="row2"><button class="add" id="tplW">Choisir un modèle</button><button class="add" id="aiW">Créer depuis un texte (IA)</button></div>
   </div>
 
   <div class="tab" data-tab="stats" hidden>
-    <h1>Suivi</h1>
-    <div class="card" id="stats"></div>
+    <div class="vhead"><h1>Suivi</h1><button id="goalEdit" aria-controls="goalSettings" class="roundBtn" aria-label="Régler l’objectif" aria-expanded="false"></button></div>
+    <div class="vline"></div>
+    <div id="goalSettings" class="card" hidden></div>
+    <div id="stats" class="card"></div>
     <div id="statsX"></div>
   </div>
 
@@ -904,14 +913,10 @@ summary{cursor:pointer;padding:12px 0;font-weight:700}
 </section>
 
 <nav class="tabbar" id="tabbar" aria-label="Navigation principale">
-  <button data-tab="train" class="on">
-    <svg class="i-r" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 16v-5a6 6 0 0 1 12 0v5l1.5 2h-15z"/><path d="M10 20.5a2 2 0 0 0 4 0"/></svg>
-    <svg class="i-n" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2.5M9.5 2.5h5"/></svg>
-    <svg class="i-c" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M13 3L5 14h6l-1 7 8-11h-6z"/></svg>
-    Accueil</button>
-  <button data-tab="list"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M9 6h11M9 12h11M9 18h11M4.5 6h.01M4.5 12h.01M4.5 18h.01"/></svg>Séances</button>
-  <button data-tab="stats"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M5 20V11M12 20V4M19 20v-6"/></svg>Suivi</button>
-  <button data-tab="set"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h9M17 7h3M4 17h3M11 17h9M15 4.5v5M9 14.5v5"/></svg>Réglages</button>
+  <button data-tab="train" class="on">Accueil</button>
+  <button data-tab="list">Séances</button>
+  <button data-tab="stats">Suivi</button>
+  <button data-tab="set">Réglages</button>
 </nav>
 
 <div class="pick" id="pick" role="dialog" aria-modal="true" aria-labelledby="pkT">
@@ -946,14 +951,13 @@ summary{cursor:pointer;padding:12px 0;font-weight:700}
   <div class="hero">
     <div class="top">
       <button class="ib" id="rClose" aria-label="Arrêter"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg></button>
-      <div id="rName"></div><button id="rReps" aria-label="Compteur de répétitions">+ Reps</button><div id="rTotal"></div>
-    </div>
-    <div class="ropes" aria-hidden="true"><i></i><i></i><i></i></div>
-    <div class="dial">
-      <svg viewBox="0 0 200 200" aria-hidden="true"><circle class="trk" cx="100" cy="100" r="92"/><circle id="ring" cx="100" cy="100" r="92"/><circle id="ringGlow" cx="192" cy="100" r="10"/><circle id="ringDot" cx="192" cy="100" r="5"/></svg>
-      <div class="dc"><div id="rPhase"></div><div id="rTime">0</div><div id="rRound"></div></div>
+      <div id="rName"></div><button class="ib" id="focusMode" aria-pressed="false" aria-label="Mode Focus"></button>
     </div>
     <div class="pips" id="rPips" aria-hidden="true"></div>
+    <div class="dial">
+      <svg viewBox="0 0 200 200" aria-hidden="true"><circle class="trk" cx="100" cy="100" r="92"/><circle id="ring" cx="100" cy="100" r="92"/><circle id="ringGlow" cx="192" cy="100" r="10"/><circle id="ringDot" cx="192" cy="100" r="5"/></svg>
+      <div class="dc"><div id="rPhase"></div><div id="rTime">0</div><div id="rRound"></div><div id="rTotal"></div></div>
+    </div>
     <div class="sr" id="rLive" aria-live="assertive" aria-atomic="true"></div>
     <div class="info">
       <div id="rEx"></div>
@@ -974,6 +978,7 @@ summary{cursor:pointer;padding:12px 0;font-weight:700}
       <button id="rPlay" class="big" aria-label="Pause"></button>
       <button id="rSkip" aria-label="Suivant"></button>
     </div>
+    <button id="rReps" aria-label="Compteur de répétitions">+ Répétitions</button>
   </div>
   <div class="ovl done" id="rDone" role="dialog" aria-label="Bilan de séance"><b>Bravo !</b><p id="rDoneTxt"></p><p id="rDoneSub"></p><div class="dgoal" id="rGoal" aria-hidden="true"><i></i></div><div class="dex" id="rDoneEx"></div><div class="dex" id="rDoneReps"></div>
     <div class="feel" id="rFeel" role="group" aria-label="Ressenti"><span>Ressenti</span><div><button data-f="1">Facile</button><button data-f="2">Bien</button><button data-f="3">Dur</button><button data-f="4">Très dur</button></div></div>
@@ -987,6 +992,31 @@ summary{cursor:pointer;padding:12px 0;font-weight:700}
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const {store}=roundsCore;
+const design=(()=>{
+const paths={
+home:'M3 10 12 3 21 10V21H15V14H9V21H3Z',
+list:'M9 5H21M9 12H21M9 19H21M3 5H4M3 12H4M3 19H4',
+bars:'M4 20V14M12 20V5M20 20V10',
+set:'M3 7H8M12 7H21M3 17H14M18 17H21M8 4V10H12V4ZM14 14V20H18V14Z',
+timer:'M12 2V5M9 2H15M19 7L21 5M12 9V14L15 16M20 14A8 8 0 1 1 4 14A8 8 0 1 1 20 14Z',
+bolt:'M14 2 4 14H11L10 22 20 9H13Z',
+rep:'M6 4V20M3 7V17M18 4V20M21 7V17M6 12H18',
+play:'M6 3V21L21 12Z',pause:'M5 4H9V20H5ZM15 4H19V20H15Z',skip:'M4 5V19L15 12ZM19 5H20V19H19Z',prev:'M20 5V19L9 12ZM4 5H5V19H4Z',
+plus:'M4 12H20M12 4V20',x:'M5 5 19 19M19 5 5 19',
+focus:'M3 9V3H9M15 3H21V9M3 15V21H9M15 21H21V15',
+search:'M20 20 16 16M18 10.5A7.5 7.5 0 1 1 3 10.5A7.5 7.5 0 1 1 18 10.5Z',
+star:'M12 2 15 9 22 9 17 14 18 21 12 17 6 21 7 14 2 9 9 9Z',
+check:'M5 12 10 17 20 6',
+box:'M6 15Q3 12 4 7Q5 3 9 3H14Q18 3 18 8V10Q22 8 21 12L18 16V21H6ZM6 16H18M13 13Q13 10 18 10',
+cycle:'M4 10Q6 3 12 4Q17 4 20 9M15 9H20V4M20 14Q18 21 12 20Q7 20 4 15M9 15H4V20',
+}
+const icon=k=>`<svg viewBox="0 0 24 24" fill="${['play','pause','skip','prev','star'].includes(k)?'currentColor':'none'}" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><path d="${paths[k]}"/></svg>`
+const glove=`<svg class="art" viewBox="0 0 160 160" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><g transform="rotate(18 80 80)"><path fill="currentColor" fill-opacity=".09" d="M48 109C27 96 24 65 33 40C40 20 65 16 91 19Q123 23 119 61Q138 56 136 74C132 97 120 102 112 112L109 135Q77 145 47 132Z"/><path d="M119 61Q101 69 102 86Q92 82 90 70Q86 59 64 58M101 84Q104 96 92 103M48 109Q76 101 112 112M48 114Q76 107 111 117M49 129Q76 136 109 131M43 40Q51 26 76 26M40 48 39 58M71 117H89L86 128H68Z"/><path opacity=".5" d="M45 87Q48 98 68 103M82 61Q104 59 111 48M120 71Q128 67 128 74L124 83"/></g><path opacity=".25" d="M6 68 28 58M7 79 27 70M13 88 28 81M121 126 158 109M116 139 155 121"/></svg>`
+const meter=(p,r)=>`<svg class="meter" viewBox="0 0 100 100" fill="none" stroke="currentColor" stroke-width="${r?1.35:9}"><circle cx="50" cy="50" r="45" opacity=".18"/><circle cx="50" cy="50" r="45" pathLength="100" stroke-dasharray="${p} 100" transform="rotate(-90 50 50)" stroke-linecap="round"/>${r?'<circle cx="25" cy="87.4" r="1.4" fill="currentColor"/>':''}</svg>`
+
+return {icon,glove,meter}
+})();
+const glyph=design.icon;
 const uid=()=>Math.random().toString(36).slice(2,10);
 const sv=(d,w=2.2)=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round">${d}</svg>`;
 const I={
@@ -1048,6 +1078,7 @@ function fix(w){
   w.exercises=(Array.isArray(w.exercises)&&w.exercises.length?w.exercises:[{}]).slice(0,50).map(e=>({name:String(e&&e.name||'').slice(0,40),
     work:clampK('work',n(e&&e.work,30)),rest:clampK('rest',n(e&&e.rest,15)),rounds:clampK('rounds',n(e&&e.rounds,1)),combos:!!(e&&e.combos),note:String(e&&e.note||'').slice(0,80)}));
   w.fav=!!w.fav;
+  w.folder=typeof w.folder==='string'?w.folder.trim().slice(0,32):'';
   return w;
 }
 let raw=store.get('workouts',null);
@@ -1092,7 +1123,7 @@ function kindOf(w){
   return {key:'int',tag:tab?'Tabata':'Intervalles',n:String(works),unit:'rounds',icon:'bars'};
 }
 /* séance libre : le chrono part tout de suite et le compteur de répétitions s'ouvre */
-const libreW=()=>fix({id:'libre',name:'Séance libre',mode:'chrono',prep:0,exercises:[{name:''}]});
+const libreW=()=>fix({id:'libre',name:'Chrono libre',mode:'chrono',prep:0,exercises:[{name:''}]});
 const quickW=()=>fix({id:'rapide',name:'Tabata rapide',prep:quick.prep,exercises:[{name:'Tabata',work:quick.work,rest:quick.rest,rounds:quick.rounds}]});
 
 /* --- valeurs réglables (steppers) et saisie manuelle --- */
@@ -1351,39 +1382,72 @@ function renderQuick(){
   $('#qPrep').innerHTML=`<div class="st qprep" data-k="prep" data-kind="time" data-s="q"><span class="lb" id="prepLabel">Préparation</span><button class="val" aria-labelledby="prepLabel prepValue" id="prepValue">${quickLabel(quick.prep,"time")}</button></div>`;
   updQuick();
 }
-function rowSummary(w,full){
-  const label=summary(w);
-  if(!full||w.mode==='chrono')return esc(label);
-  if(w.mode==='amrap')return 'AMRAP · '+pl(w.exercises.length,'exercice')+'<small>'+esc(fmtLong(totalOf(w)))+'</small>';
-  const i=label.lastIndexOf(' · ');
-  return esc(label.slice(0,i))+'<small>'+esc(label.slice(i+3))+'</small>';
-}
 function wkRow(w,i,full){
-  const k=kindOf(w),L=workouts.length;
-  const ctl=org&&full
-    ?`<button class="ib ed" data-wmv="${i}" data-d="-1" aria-label="Monter ${esc(w.name)}" ${i===0?'disabled':''}>${I.up}</button><button class="ib ed" data-wmv="${i}" data-d="1" aria-label="Descendre ${esc(w.name)}" ${i===L-1?'disabled':''}>${I.down}</button>`
-    :`${full?`<button class="ib more${w.fav?' on':''}" data-more="${esc(w.id)}" aria-label="Options de ${esc(w.name)}${w.fav?', favorite':''}" aria-haspopup="dialog">${w.fav?I.star:'•••'}</button>`:''}<button class="ib pl" data-go="${esc(w.id)}" aria-label="Démarrer ${esc(w.name)}">${I.play}</button><span class="chev" aria-hidden="true">${I.chev}</span>`;
-  return `<li class="wk k-${k.key}"><span class="badge" aria-hidden="true"><b>${esc(k.n)}</b><small>${esc(k.unit)}</small>${I[k.icon]}</span><button class="go" data-go="${esc(w.id)}"><span class="nm">${esc(w.name)}</span><span class="sm">${rowSummary(w,full)}</span></button><span class="tag">${esc(k.tag)}</span>${ctl}</li>`;
+  const symbol=/boxe|frappe|combat/i.test(w.name)?'box':/tabata/i.test(w.name)?'bolt':w.mode==='chrono'?'timer':w.mode==='emom'?'cycle':w.mode==='amrap'?'timer':w.exercises.length>1?'rep':'bolt';
+  const id=esc(w.id),name=esc(w.name),duration=fmtLong(totalOf(w));
+  const short=w.mode==='chrono'?'Chrono libre':w.mode==='emom'?pl(w.emomN,'intervalle'):w.exercises.length>1?pl(w.exercises.length,'exercice'):pl(w.exercises[0].rounds,'round');
+  const label=w.mode==='chrono'?short:(symbol==='box'&&w.mode==='int'&&w.exercises.length===1?fmtLong(w.exercises[0].work)+' / '+fmtLong(w.exercises[0].rest):short)+' · '+duration;
+  const sorting=full&&org;
+  return `<li><button class="session" ${sorting?'disabled':''} data-go="${id}" aria-label="Démarrer ${name}"><span class="emblem">${glyph(symbol)}</span><span class="copy"><b>${name}</b><small>${esc(label)}${full&&settings.listSort==='folder'&&w.folder?' · '+esc(w.folder):''}</small></span></button>
+    ${sorting?[-1,1].map(d=>`<button class="ib" data-wmv="${i}" data-d="${d}" aria-label="${d<0?'Monter':'Descendre'} ${name}" ${!workouts[i+d]?'disabled':''}>${d<0?I.up:I.down}</button>`).join(''):
+    (full?`<button class="ib more${w.fav?' on':''}" data-more="${id}" aria-label="Options de ${name}${w.fav?', favorite':''}" aria-haspopup="dialog">${w.fav?glyph('star'):'•••'}</button>`:'')+`<button class="roundBtn launch" data-go="${id}" aria-label="Démarrer ${name}">${glyph('play')}</button>`}</li>`;
 }
 /* dernière utilisation de chaque séance, d'après l'historique (le plus récent en premier) */
 function lastUse(){const m={};for(const h of store.get('history',[])){const w=(h.id&&workouts.find(x=>x.id===h.id))||workouts.find(x=>x.name===h.name);if(w&&!(w.id in m))m[w.id]=h.t}return m}
+for(const [id,key] of Object.entries({toggleQuick:'bolt',libGo:'timer',quickReps:'rep',newW:'plus',goalEdit:'set',lens:'search',filters:'set'})){
+  const el=$('#'+id);el.insertAdjacentHTML('afterbegin',glyph(key));
+}
+$$('#tabbar button').forEach((el,i)=>el.insertAdjacentHTML('afterbegin',glyph(['home','list','bars','set'][i])));
+function togglePanel(button,panel){
+  const target=$(panel);
+  target.hidden=!target.hidden;
+  $(button).setAttribute('aria-expanded',String(!target.hidden));
+  if(!target.hidden)target.scrollIntoView({block:'nearest'});
+}
+$('#toggleQuick').onclick=()=>togglePanel('#toggleQuick','#quickPanel');
+$('#goalEdit').onclick=()=>togglePanel('#goalEdit','#goalSettings');
+$('#filters').onclick=()=>togglePanel('#filters','#limits');
+for(const el of $$('#query,#typeFilter,#durationFilter,#folderFilter'))el.addEventListener('input',()=>renderLists());
+const folderNames=()=>[...new Set(workouts.map(w=>w.folder).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'fr'));
 function renderLists(){
   $('#orgBtn').textContent=org?'Terminé':'Organiser';
   const lu=lastUse(),srt=settings.listSort||'manual';
-  /* accueil : favoris d'abord, puis les plus récemment faites */
-  const top=[...workouts].sort((a,b)=>(b.fav-a.fav)||((lu[b.id]||0)-(lu[a.id]||0)));
-  $('#listTop').innerHTML=top.slice(0,Math.min(4,Math.max(2,top.filter(w=>w.fav).length))).map(w=>wkRow(w,workouts.indexOf(w),false)).join('')||'<li class="hint">Aucune séance enregistrée : créez-en une dans l\'onglet Séances.</li>';
-  $('#lSort').hidden=org;$$('#lSort button').forEach(b=>b.classList.toggle('on',b.dataset.v===srt));
-  let L=workouts;if(!org&&srt==='recent')L=[...workouts].sort((a,b)=>(lu[b.id]||0)-(lu[a.id]||0));else if(!org&&srt==='fav')L=workouts.filter(w=>w.fav);
-  $('#list').innerHTML=L.map(w=>wkRow(w,workouts.indexOf(w),true)).join('')||(srt==='fav'&&workouts.length?'<li class="hint">Aucun favori : ouvrez le menu ••• d’une séance pour l\'épingler en haut de l\'accueil.</li>':'<li class="hint">Aucune séance enregistrée. Touchez « + Créer une séance ».</li>');
+  const fav=workouts.filter(w=>w.fav);
+  const recent=[...workouts].sort((a,b)=>(lu[b.id]||0)-(lu[a.id]||0));
+  $('#bestTitle').textContent=fav.length?'Mes favoris':'Mes séances';
+  $('#listTop').innerHTML=(fav.length?fav:recent).slice(0,4).map(w=>wkRow(w,workouts.indexOf(w),false)).join('')||'<li>Créez une séance dans la bibliothèque.</li>';
+  $('#findArea').hidden=org;
+  $$('#lSort button').forEach(b=>{b.classList.toggle('on',b.dataset.v===srt);b.setAttribute('aria-pressed',String(b.dataset.v===srt))});
+  const folders=$('#folderFilter'),previous=folders.value;
+  folders.hidden=srt!=='folder';
+  folders.replaceChildren(new Option('Tous les dossiers',''),new Option('Sans dossier','none'),...folderNames().map(f=>new Option(f,'f:'+f)));
+  if([...folders.options].some(o=>o.value===previous))folders.value=previous;
+  let L=workouts;
+  if(!org){
+    if(srt==='recent')L=recent.filter(w=>lu[w.id]);
+    if(srt==='fav')L=fav;
+    if(srt==='folder')L=folders.value?L.filter(w=>folders.value==='none'?!w.folder:w.folder===folders.value.slice(2)):[...L].sort((a,b)=>a.folder.localeCompare(b.folder,'fr'));
+    const q=vnorm($('#query').value),type=$('#typeFilter').value,duration=+$('#durationFilter').value;
+    $('#filters').classList.toggle('filtered',!!(type||duration));
+    L=L.filter(w=>{
+      if(type&&type!==w.mode)return false;
+      if(q&&!vnorm([w.name,w.folder,...w.exercises.map(x=>x.name)].join(' ')).includes(q))return false;
+      if(!duration)return true;
+      const seconds=totalOf(w);
+      return w.mode!=='chrono'&&duration===(seconds<900?1:seconds<=1800?2:3);
+    });
+  }
+  $('#countLabel').textContent=L.length?pl(L.length,'séance'):'Aucune séance';
+  $('#list').innerHTML=L.map(w=>wkRow(w,workouts.indexOf(w),true)).join('')||'<li class="hint">Aucun résultat. Essayez « Toutes » ou modifiez vos filtres.</li>';
   renderAgain();
 }
-/* accueil : refaire la dernière séance en un geste */
 function renderAgain(){
-  const h=store.get('history',[])[0],w=h&&replayOf(h);
-  const el=$('#again');if(!w){el.innerHTML='';return}
-  const d=Math.round((new Date().setHours(0,0,0,0)-new Date(h.t).setHours(0,0,0,0))/864e5),when=d<=0?'aujourd\'hui':d===1?'hier':`il y a ${d} jours`;
-  el.innerHTML=`<button class="again" data-again="${esc(w.id)}"><span class="mt"><small>Refaire la dernière séance · ${when}</small><b>${esc(w.name)}</b></span><span class="pl" aria-hidden="true">${I.play}</span></button>`;
+  const h=store.get('history',[])[0],last=h&&replayOf(h);
+  const w=last||workouts.find(x=>x.fav)||workouts.find(x=>/boxe/i.test(x.name))||workouts[0]||quickW();
+  const name=w.name.replace(/\s+\d+ rounds?$/i,'');
+  const titleSize=name.length>17?'long':name.length>8?'medium':'';
+  const detail=w.mode==='chrono'?'Chronomètre libre':(w.mode==='int'?pl(w.exercises.reduce((n,e)=>n+e.rounds,0)*w.cycles,'round'):w.mode.toUpperCase())+' · '+fmtLong(totalOf(w));
+  $('#again').innerHTML=`<div class="feature">${design.glove}<small>${last?'Dernière séance':'Séance proposée'}</small><b class="${titleSize}">${esc(name||w.name)}</b><p>${esc(detail)}</p><button class="cta" data-again="${esc(w.id)}">${glyph('play')}${last?'Recommencer':'Démarrer'}</button></div>`;
 }
 const dayKey=t=>{const d=new Date(t);return d.getFullYear()*1e4+(d.getMonth()+1)*100+d.getDate()};
 function weekStart(){const d=new Date();d.setHours(0,0,0,0);d.setDate(d.getDate()-((d.getDay()+6)%7));return d.getTime()}
@@ -1395,20 +1459,16 @@ function stats(){
   let streak=0;while(days.has(dayKey(d))){streak++;d.setDate(d.getDate()-1)}
   return {H,week,month,streak,days};
 }
-function renderHeader(){
-  const {week,streak,days}=stats(),g=settings.weekGoal,frac=Math.min(1,week/g);
-  $('#hWk').textContent=`${week}/${g}`;$('#hWk2').textContent=`${week}/${g}`;
-  $('#hRingBox').setAttribute('aria-label',`${week} séances sur ${g} cette semaine`);
-  const C=2*Math.PI*19,r=$('#hRing');r.style.strokeDasharray=C.toFixed(2);r.style.strokeDashoffset=(C*(1-frac)).toFixed(2);r.style.opacity=week?1:0;
-  $('#hWk3').textContent=`${pl(week,'séance')} sur ${g}`;
-  $('#hStreak').textContent=streak?`${pl(streak,'jour')} d'affilée`:'Nouvelle semaine';
-  $('#hBar').style.width=(frac*100)+'%';
-  $('#hDate').textContent=new Date().toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long'}).replace(/^./,c=>c.toUpperCase());
-  const ws=weekStart(),today=dayKey(Date.now());
-  $('#hDots').innerHTML=['L','M','M','J','V','S','D'].map((l,k)=>{const key=dayKey(ws+k*864e5+432e5);return `<div><span>${l}</span><i class="${days.has(key)?'on':key===today?'today':''}"></i></div>`}).join('');
+function weekMeter(label){
+  const n=stats().week,g=settings.weekGoal;
+  return `<span>${n} / ${g}<small>${label}</small></span>${design.meter(Math.min(100,100*n/g))}`;
 }
-function updGoal(){const {week}=stats(),g=settings.weekGoal;$('#wkN').innerHTML=`${week}<small> / ${g}</small>`;const left=$('#remaining');if(left)left.textContent=week>=g?'Objectif atteint !':pl(g-week,'séance')+' pour atteindre votre objectif';
-  $('#wkBar').style.width=Math.min(100,week/g*100)+'%'}
+function renderHeader(){$('#weekLink').innerHTML=weekMeter('Cette semaine')}
+function updGoal(){
+  const left=$('#remaining'),remaining=settings.weekGoal-stats().week;
+  if(left)left.textContent=remaining<=0?'Objectif atteint !':pl(remaining,'séance')+' pour atteindre votre objectif';
+  $('#statsMeter').innerHTML=weekMeter('séances');
+}
 const FEEL=['','facile','bien','dur','très dur'];
 function replayOf(h){
   if(h.session?.exercises?.length)return h.session;
@@ -1421,21 +1481,30 @@ function replayButton(h,i){
 }
 function renderStats(){
   const {H,month,streak}=stats(),ok=H.filter(h=>h.done);
-  $('#stats').innerHTML=`<div class="tiles">
-    <div class="tile"><span>Cette semaine</span><b id="wkN"></b><div class="mini"><i id="wkBar"></i></div></div>
-    <div class="tile"><span>Jours d'affilée</span><b>${streak}</b></div>
-    <div class="tile"><span>Ce mois-ci</span><b>${month?esc(fmtLong(month)):'0 min'}</b></div></div>
-    ${stepper('Objectif de séances par semaine','weekGoal',settings.weekGoal,'n','g','row')}`;
+  const daysDone=new Set(ok.map(h=>dayKey(h.t)));
+  const seconds=H.filter(h=>h.t>=weekStart()).reduce((a,h)=>a+(+h.dur||0),0);
+  $('#goalSettings').innerHTML=stepper('Objectif de séances par semaine','weekGoal',settings.weekGoal,'n','g','row');
+  $('#stats').innerHTML=`<div class="vhead compact"><div><small class="weekTag">Cette semaine</small><b class="vmetric">${seconds?fmtLong(seconds):'0 min'}</b></div><div class="vgoal" id="statsMeter"></div></div>
+    <div class="vweek">${[...'LMMJVSD'].map((l,i)=>{
+      const date=new Date(weekStart());date.setDate(date.getDate()+i);
+      const won=daysDone.has(dayKey(date));
+      return `<div aria-label="${date.toLocaleDateString('fr-FR')}${won?', séance terminée':''}">${l}<i class="${won?'won':dayKey(date)===dayKey(Date.now())?'today':''}">${won?glyph('check'):date.getDate()}</i></div>`;
+    }).join('')}</div>`;
   updGoal();
-  if(!H.length){$('#statsX').innerHTML=repStats()+'<p class="hint">Votre progression et vos records apparaîtront ici après votre première séance.</p><button class="go-big" id="firstRun">Lancer mon premier Tabata</button>';return}
+
   /* 8 dernières semaines : minutes d'entraînement (séances interrompues comprises) */
   const W=[];for(let k=7;k>=0;k--){const a=new Date(weekStart());a.setDate(a.getDate()-7*k);const b=new Date(a);b.setDate(b.getDate()+7);
     W.push({a,min:Math.round(H.filter(h=>h.t>=a.getTime()&&h.t<b.getTime()).reduce((s,h)=>s+(+h.dur||0),0)/60)})}
   const mx=Math.max(1,...W.map(w=>w.min)),lab=d=>d.toLocaleDateString('fr-FR',{day:'numeric',month:'short'}).replace('.','');
   const tip=w=>`${w===W[7]?'Cette semaine':'Semaine du '+lab(w.a)} : ${w.min} min`;
-  const chart=`<div class="wch"><p class="wtip" id="wkTip" aria-live="polite">${esc(tip(W[7]))}</p>
-    <div class="wbars" role="list">${W.map((w,k)=>`<button role="listitem" class="wb${k===7?' cur':''}" data-tip="${esc(tip(w))}" aria-label="${esc(tip(w))}"><i style="height:${w.min?Math.max(4,w.min/mx*100):0}%"></i></button>`).join('')}</div>
-    <div class="wlab" aria-hidden="true">${W.map((w,k)=>`<span>${k===7?'Cette sem.':k%2?'':esc(lab(w.a))}</span>`).join('')}</div></div>`;
+  const delta=W[7].min-W[6].min;
+  const chart=`<div class="vhead sub"><h2>Temps d’entraînement</h2><span class="vsMuted">8 semaines</span></div>
+    <div class="chartCard"><div id="weekDelta"><strong>${delta>0?'+ ':''}${delta} min</strong><span id="wkTip" class="vsMuted" aria-live="polite">sur la semaine précédente</span></div>
+    <div class="vchart">${W.map(w=>`<button data-tip="${esc(tip(w))}" aria-label="${esc(tip(w))}">${w.min}<i style="height:${w.min?Math.max(4,w.min/mx*78):2}px"></i>${w.a.getDate()}</button>`).join('')}</div></div>`;
+  if(!H.length){
+    $('#statsX').innerHTML=chart+'<p class="hint">Votre progression et vos records apparaîtront ici après votre première séance.</p><button class="go-big" id="firstRun">Lancer mon premier Tabata</button>'+repStats();
+    return;
+  }
   /* calendrier du mois : jours avec une séance terminée */
   const now=new Date(),y=now.getFullYear(),m=now.getMonth(),first=(new Date(y,m,1).getDay()+6)%7,nd=new Date(y,m+1,0).getDate();
   const okDays=new Set(ok.map(h=>dayKey(h.t))),anyDays=new Set(H.map(h=>dayKey(h.t))),tk=dayKey(Date.now());
@@ -1452,14 +1521,17 @@ function renderStats(){
   const rec=`<div class="recs"><div><span>Séances terminées</span><b>${ok.length}</b></div><div><span>Temps total</span><b>${esc(fmtLong(tot))}</b></div>
     <div><span>Plus longue séance</span><b>${longest?esc(fmtLong(longest)):'—'}</b></div><div><span>Meilleure série</span><b>${pl(best,'jour')}</b></div>
     ${rmax?`<div><span>Plus de rounds</span><b>${rmax}</b></div>`:''}</div>`;
-  $('#statsX').innerHTML=`<div class="card lastResult"><strong id="remaining"></strong>
+  $('#statsX').innerHTML=`${chart}
+    <div class="vhead sub"><h2>Records personnels</h2><button class="lnk" data-to="historyTitle">Historique →</button></div>
+    <div class="vrecord"><div><small>Meilleure série</small><b class="vmetric">${pl(best,'jour')}</b></div><div><small>Plus longue séance</small><b class="vmetric">${longest?fmtLong(longest):'—'}</b></div></div>
+    <div class="card lastResult"><strong id="remaining"></strong>
     <p>Cette semaine · <b>${W[7].min} min</b> contre ${W[6].min} min la semaine précédente</p>
     <div>Dernière séance · ${esc(H[0].name)} · ${esc(fmtLong(H[0].dur))} ${replayButton(H[0],0)}</div></div>
-    <h2>8 dernières semaines</h2><div class="card">${chart}</div>
+    <p class="hint">${pl(streak,'jour')} d’affilée · ${fmtLong(month)} ce mois-ci</p>
     <h2>Ce mois-ci</h2><div class="card">${cal}</div>
     ${repStats()}
     <h2>Records</h2><div class="card">${rec}</div>
-    <h2>Historique</h2><div class="card"><ul class="hist">${H.slice(0,20).map((h,i)=>`<li><span>${esc(fmtDay(h.t))}</span><b>${esc(h.name)}</b><em class="${h.done?'':'no'}">${esc(fmtLong(+h.dur||0))}${h.rounds?' · '+pl(+h.rounds,h.mode==='amrap'||h.mode==='chrono'?'tour':'round'):''}${h.done?'':' · interrompue'}${h.feel?' · '+FEEL[h.feel]:''}${repsTxt(h.reps)?'<br>'+esc(repsTxt(h.reps)):''}</em>${replayButton(h,i)}</li>`).join('')}</ul>
+    <h2 id="historyTitle">Historique</h2><div class="card"><ul class="hist">${H.slice(0,20).map((h,i)=>`<li><span>${esc(fmtDay(h.t))}</span><b>${esc(h.name)}</b><em class="${h.done?'':'no'}">${esc(fmtLong(+h.dur||0))}${h.rounds?' · '+pl(+h.rounds,h.mode==='amrap'||h.mode==='chrono'?'tour':'round'):''}${h.done?'':' · interrompue'}${h.feel?' · '+FEEL[h.feel]:''}${repsTxt(h.reps)?'<br>'+esc(repsTxt(h.reps)):''}</em>${replayButton(h,i)}</li>`).join('')}</ul>
       <button class="lnk" id="histClr" style="color:var(--bad)">Effacer l'historique</button></div>`;
   updGoal();
 }const TALK={off:'Seulement la cloche',low:"Le nom de chaque nouvel exercice et le prochain exercice pendant les longs repos",normal:'En plus : « Repos », « Dernier round » et le bilan de fin',high:'En plus : mi-temps, 10 dernières secondes et encouragements'};
@@ -1546,7 +1618,7 @@ function repFor(){const s=repSeg();if(R.repMap[s.name])return R.repMap[s.name];
 /* reprend l'écriture déjà utilisée (« pompes » et « Pompes » ne font qu'un) */
 const repCanon=n=>repNames().find(x=>vnorm(x)===vnorm(n))||n;
 function repsUpd(){
-  if(R){rpCur=repCanon(repFor());const c=R.reps[rpCur]||0;txt('#rReps',c?'Rép. '+c:innerWidth>=375?'Répétitions':'+ Rép.');$('#rReps').setAttribute('aria-label',c?`Compteur de répétitions : ${rpCur}, ${c}`:'Compteur de répétitions')}
+  if(R){rpCur=repCanon(repFor());const c=R.reps[rpCur]||0;txt('#rReps',c?'Répétitions · '+c:'+  Répétitions');$('#rReps').setAttribute('aria-label',c?`Compteur de répétitions : ${rpCur}, ${c}`:'Compteur de répétitions')}
   if(!$('#rp').classList.contains('on'))return;
   const day=(repAll()[dayKey(Date.now())]||{})[rpCur]||0,c=R?R.reps[rpCur]||0:day,u=rpUndo[rpUndo.length-1];
   $('#rpN').textContent=rpCur;$('#rpC').textContent=c;$('#rpS').textContent=R?`Cette séance · aujourd'hui ${day}`:'Aujourd\'hui';
@@ -1566,6 +1638,7 @@ function openReps(){const p=$('#rp');p.dataset.th=R?R.theme:settings.theme;const
   $('#rpNew').hidden=true;$('#rpL').scrollLeft=0;p.classList.add('on');repsUpd()}
 function closeReps(){const p=$('#rp');if(!p.classList.contains('on'))return;p.classList.remove('on');$('#rpI').blur();if(!R){rpUndo=[];renderRepCard();renderStats()}}
 function renderRepCard(){const d=repsTxt(repAll()[dayKey(Date.now())]);
+  $('#repCard').hidden=!d;
   $('#repCard').innerHTML=`<button class="again cnt" data-reps><span class="mt"><small>${d?'Répétitions aujourd\'hui':'Abdos, pompes, tractions…'}</small><b>${esc(d||'Répétitions')}</b></span><span class="pl" aria-hidden="true">+</span></button>`}
 function renderDoneReps(){const rows=Object.entries(R.reps).map(([n,c])=>`<li><span>${esc(n)}</span><em>${pl(c,'répétition')}</em></li>`).join('');
   $('#rDoneReps').innerHTML=`${rows?`<ul>${rows}</ul>`:''}<button class="rpl" data-reps>${rows?'Corriger les répétitions':'Ajouter mes répétitions'}</button>`}
@@ -1598,9 +1671,18 @@ function onList(e){
     if(!w)return;
     openSheet(`<b>${esc(w.name)}</b>
       <button class="workAction" data-fav="${esc(w.id)}">${I.star}${w.fav?'Retirer des favoris':'Ajouter aux favoris'}</button>
+      <button class="workAction" id="moveFolder">${glyph('list')}Ranger dans un dossier</button>
       <button class="workAction" data-ed="${esc(w.id)}">${I.edit}Modifier la séance</button>
       <button class="btn alt" data-close>Fermer</button>`);
     for(const action of $$('#gsP .workAction'))action.onclick=evt=>{closeSheet();onList(evt)};
+    $('#moveFolder').onclick=()=>{
+      openSheet(`<b>Ranger la séance</b><label class="fld"><span>Choisir un dossier</span><select id="folderChoice" class="spin"></select></label>
+        <label class="fld"><span>Ou créer un dossier</span><input id="folderName" maxlength="32" placeholder="Nom du dossier"></label>
+        <div class="pkb"><button class="btn alt" data-close>Annuler</button><button class="btn" id="folderSave">Enregistrer</button></div>`);
+      $('#folderChoice').replaceChildren(new Option('Sans dossier',''),...folderNames().map(f=>new Option(f,f)));
+      $('#folderChoice').value=w.folder;
+      $('#folderSave').onclick=()=>{w.folder=$('#folderName').value.trim()||$('#folderChoice').value;saveW();closeSheet();renderLists();toast(w.folder?'Dossier · '+w.folder:'Séance retirée du dossier')};
+    };
     return;
   }
   const mv=e.target.closest('[data-wmv]');
@@ -1615,7 +1697,7 @@ $('#list').addEventListener('click',onList);
 $('#listTop').addEventListener('click',onList);
 $('#orgBtn').addEventListener('click',()=>{org=!org;renderLists()});
 $('#lSort').addEventListener('click',e=>{const b=e.target.closest('[data-v]');if(!b)return;settings.listSort=b.dataset.v;saveS();renderLists()});
-$('#again').addEventListener('click',e=>{const b=e.target.closest('[data-again]');if(!b)return;const h=store.get('history',[])[0],w=h&&replayOf(h);if(w)start(w)});
+$('#again').addEventListener('click',e=>{const b=e.target.closest('[data-again]');if(!b)return;const h=store.get('history',[])[0],w=(h&&replayOf(h))||workouts.find(x=>x.id===b.dataset.again)||quickW();start(w)});
 $('#qGo').addEventListener('click',()=>start(quickW()));
 $('#libGo').addEventListener('click',()=>start(libreW()));
 $('#newW').addEventListener('click',()=>openEditor(null));
@@ -1624,7 +1706,7 @@ $('#statsX').addEventListener('click',e=>{
   if(e.target.closest('#firstRun'))return start(quickW());
   const replay=e.target.closest('[data-replay]');
   if(replay){const h=store.get('history',[])[+replay.dataset.replay],w=h&&replayOf(h);if(w)start(w);return}
-  const w=e.target.closest('.wb');if(w){$$('.wb').forEach(x=>x.classList.toggle('sel',x===w));$('#wkTip').textContent=w.dataset.tip;return}
+  const w=e.target.closest('[data-tip]');if(w){$('#weekDelta strong').hidden=true;$$('.vchart button').forEach(x=>x.classList.toggle('sel',x===w));$('#wkTip').textContent=w.dataset.tip;return}
   if(e.target.closest('#repClr')){const o=repAll();store.set('reps',{});renderStats();renderRepCard();return undoToast('Répétitions effacées',()=>{store.set('reps',o);renderStats();renderRepCard();toast('Répétitions restaurées')})}
   const b=e.target.closest('#histClr');if(!b)return;
   const old=store.get('history',[]);store.set('history',[]);renderStats();renderHeader();
@@ -1664,7 +1746,7 @@ try{const sa=window.navigator.standalone||matchMedia('(display-mode: standalone)
 /* --- sauvegarde, import, partage --- */
 const b64e=s=>btoa(unescape(encodeURIComponent(s))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
 const b64d=s=>decodeURIComponent(escape(atob(s.replace(/-/g,'+').replace(/_/g,'/'))));
-const packW=w=>{const c=fix(w);delete c.id;delete c.rnd;return b64e(JSON.stringify(c))};
+const packW=w=>{const c=fix(w);delete c.id;delete c.rnd;delete c.folder;return b64e(JSON.stringify(c))};
 const shareLink=w=>location.origin+location.pathname+'#s='+packW(w);
 const exportData=()=>JSON.stringify({app:'rounds',v:1,date:new Date().toISOString(),workouts,history:store.get('history',[]),reps:repAll(),settings,quick});
 function parseImport(t){
@@ -2048,6 +2130,11 @@ $('#ring').style.strokeDasharray=CIRC;
 let R=null,iv=null;
 const now=()=>R.paused?R.pausedAt:Date.now();
 const elNow=()=>(now()-R.start)/1000;
+$('#focusMode').innerHTML=glyph('focus');
+$('#focusMode').onclick=()=>{
+  const focused=$('#run').classList.toggle('focused');
+  $('#focusMode').setAttribute('aria-pressed',String(focused));requestFit();
+};
 function start(w,opt={}){
   cancelPreview();unlockAudio();hush();store.set('lockTip',1);$('#toast').classList.remove('on','act');
   w=fix(w);const rs=opt.resume;
@@ -2057,11 +2144,14 @@ function start(w,opt={}){
   R={w,segs,after,total:acc,i:0,quote,motiv,mode:w.mode,theme:w.theme||settings.theme,start:Date.now(),paused:false,pausedAt:0,beep:-1,last:{},cues:{},nextCombo:3,amrap:0,laps:[],act:0,runAt:Date.now(),pre:-1,reps:{},repMap:{}};rpUndo=[];
   if(rs){R.i=Math.min(Math.max(0,rs.i|0),segs.length-1);R.start=Date.now()-Math.max(0,+rs.el||0)*1000;R.amrap=rs.amrap|0;R.laps=Array.isArray(rs.laps)?rs.laps:[];R.paused=true;R.pausedAt=Date.now();R.act=Math.max(0,+rs.act||0);R.reps={...rs.reps};R.repMap={...rs.repMap}}
   const run=$('#run');run.dataset.th=R.theme;
+  run.classList.remove('focused');$('#focusMode').setAttribute('aria-pressed','false');
+  if(R.theme==='clair')$('#run .lower').prepend($('#run .info'));
+  else $('#run .hero').append($('#run .info'));
   run.classList.toggle('amrap',w.mode==='amrap');run.classList.toggle('chrono',w.mode==='chrono');run.classList.toggle('paused',R.paused);
   $('#rPrev').innerHTML=w.mode==='chrono'?I.flag:I.prev;$('#rPrev').setAttribute('aria-label',w.mode==='chrono'?'Noter un tour':'Précédent');
   $('#rSkip').innerHTML=w.mode==='chrono'?I.stop:I.next;$('#rSkip').setAttribute('aria-label',w.mode==='chrono'?'Terminer':'Suivant');
   $('#rName').removeAttribute('role');$('#rName').textContent=w.name;$('#rDone').classList.remove('on');$('#rSheet').classList.remove('on');
-  closeReps();buildTimeline();show('run');enter(true);playIcon();if(w.id==='libre')openReps();
+  closeReps();buildTimeline();show('run');enter(true);playIcon();
   const names=[...new Set(segs.filter(s=>s.t==='work'&&!s.amrap&&!s.chrono).map(spk))];
   prefetch([quote,'Préparez-vous.','Repos.','Repos, respire bien.','Prochain exercice :','Dernier round !','Séance terminée. Bravo !','Échauffement.','Retour au calme.',"C'est parti !",'Chrono lancé.','1','2','3',...names,
     ...(lvl()>=3?['Mi-temps !','Plus que dix secondes !','Dernière minute !',...ENC]:[]),...(segs.some(s=>s.combos)?COMBOS:[])]);
@@ -2078,7 +2168,7 @@ function nextWork(i){
 const exTxt=s=>s&&s.N>1&&!s.emom?`Exercice ${s.n}/${s.N}`:'';
 const roundTxt=s=>!s?'':s.emom?`Intervalle ${s.r}/${s.R}`:s.amrap||s.chrono?'':`Round ${s.r}/${s.R}${s.C>1?` · Tour ${s.c}/${s.C}`:''}`;
 const phaseName=s=>({prep:'Préparation',warm:'Échauffement',rest:'Repos',cool:'Retour au calme'})[s.t]||(s.amrap?'AMRAP':s.chrono?'Chrono':s.emom?'EMOM':'Travail');
-const phaseLabel=s=>R.theme==='ring'&&s.t==='work'&&!s.amrap&&!s.chrono?(s.emom?`Intervalle ${s.r}`:`Round ${s.r}`):phaseName(s);
+const phaseLabel=s=>s.t==='work'&&!s.amrap&&!s.chrono?`${s.emom?'Intervalle':'Round'} ${s.r} / ${s.R}`:phaseName(s);
 const lapTxt=()=>{const L=R.laps;if(!L.length)return 'Touchez le drapeau pour noter un tour';const last=L[L.length-1]-(L[L.length-2]||0);return `Dernier tour : ${fmt(last)}`};
 /* ligne sous les chiffres, selon le style */
 function roundLine(s,nw){
@@ -2136,10 +2226,10 @@ function enter(quiet){
   R.beep=-1;R.cues={};R.nextCombo=3;
   const run=$('#run');run.dataset.ph=s.t;run.classList.remove('cmb');
   $('#rNext').classList.toggle('qt',s.t==='prep'&&!!R.quote);
-  txt('#rRound',roundLine(s,nw));
+  txt('#rRound',s.chrono||s.amrap?roundLine(s,nw):s.C>1?`Tour ${s.c} / ${s.C}`:'');
   if(s.t==='work'){
     txt('#rEx',s.name);
-    txt('#rNext',s.chrono?lapTxt():s.amrap?'Touchez « +1 tour » à chaque tour terminé':!nx?'Dernier effort !':nx.t==='rest'?`Ensuite : repos ${fmtS(nx.d)}`:nx.t==='cool'?'Ensuite : retour au calme':`Ensuite : ${nx.name}`);
+    txt('#rNext',s.chrono?lapTxt():s.amrap?'Touchez « +1 tour » à chaque tour terminé':!nx?'Dernier effort !':nx.t==='rest'?`Ensuite · Repos ${fmtLong(nx.d)}`:nx.t==='cool'?'Ensuite : retour au calme':`Ensuite : ${nx.name}`);
   }else if(s.t==='cool'){txt('#rEx','Respire et étire-toi');txt('#rNext','Dernière étape')}
   else{
     txt('#rEx',nw?nw.name:'');
@@ -2149,6 +2239,7 @@ function enter(quiet){
   const ns=s.t==='work'?s:(s.t==='rest'||s.t==='prep'||s.t==='warm')&&nw?nw:null;txt('#rNote',ns?[exTxt(ns),ns.note].filter(Boolean).join(' · '):'');
   $('#rLive').textContent=[phaseName(s),s.t==='work'?s.name:nw&&s.t!=='cool'?'À suivre : '+nw.name:'',isFinite(s.d)?fmtLong(s.d):''].filter(Boolean).join(', ');
   $('#rPips').innerHTML=pipsHtml(s);
+  R.progress=$('#rPips .c');
   markTimeline();paintEdge();repsUpd();requestAnimationFrame(()=>fitRun(true));
   if(!quiet)cue(s);
 }
@@ -2211,10 +2302,11 @@ function draw(s,el,rem){
   if(R.last['#rTime']!==tv){const e=$('#rTime'),cls=tv.length>5?'hh':tv.length>2?'mm':'';const resize=e.className!==cls||e.textContent.length!==tv.length;e.className=cls;txt('#rTime',tv);if(resize)fitTime()}
   txt('#rPhase',R.paused?'En pause':phaseLabel(s));
   const f=fin?Math.min(1,Math.max(0,rem)/s.d):(el%60)/60;
+  if(R.progress)R.progress.style.setProperty('--progress',((1-f)*100)+'%');
   $('#ring').style.strokeDashoffset=(CIRC*(1-f)).toFixed(1);
   if(R.theme==='nuit'){const a=2*Math.PI*f,x=(100+92*Math.cos(a)).toFixed(1),y=(100+92*Math.sin(a)).toFixed(1);for(const id of ['#ringDot','#ringGlow']){const c=$(id);c.setAttribute('cx',x);c.setAttribute('cy',y)}}
   if(R.mode==='chrono'){txt('#rTotal',s.chrono?fmt(el):'')}
-  else{const left=Math.max(0,rem)+R.after[R.i];txt('#rTotal',fmt(Math.ceil(left)));$('#rBar').style.width=Math.max(0,(1-left/R.total)*100).toFixed(2)+'%';
+  else{const left=Math.max(0,rem)+R.after[R.i];txt('#rTotal','Temps restant · '+fmt(Math.ceil(left)));$('#rBar').style.width=Math.max(0,(1-left/R.total)*100).toFixed(2)+'%';
     if(R.theme==='clair')$('#rMk').style.left=`calc(${((R.before[R.i]+Math.min(s.d,Math.max(0,el)))/R.tlTotal*100).toFixed(2)}% - 1.5px)`}
 }
 /* si la police de l'appareil est plus large, on réduit le chiffre pour qu'il tienne dans le cercle ou l'écran */
@@ -2224,7 +2316,7 @@ const LAND=matchMedia('(orientation:landscape) and (max-height:540px)');
 function fitRun(reset){const r=$('#run');if(!R||R.done||!r.classList.contains('on'))return;const d=r.querySelector('.dial');
   const clair=R.theme==='clair',e=$('#rTime'),free=!clair&&!LAND.matches;
   /* Clair : le bloc du chrono peut être écrasé sans que la page déborde, on compare donc aussi son contenu à sa hauteur */
-  const over=()=>r.scrollHeight>r.clientHeight+1||(clair&&$('#rRound').getBoundingClientRect().bottom-$('#rPhase').getBoundingClientRect().top>d.clientHeight+1);
+  const over=()=>r.scrollHeight>r.clientHeight+1||(clair&&(R.mode==='chrono'?$('#rTime'):$('#rTotal')).getBoundingClientRect().bottom-$('#rPhase').getBoundingClientRect().top>d.clientHeight+1);
   if(reset){d.style.width='';e.style.fontSize='';r.classList.remove('tight','tight2')}
   if(!over()){fitTime();return}r.classList.add('tight');
   if(clair){const shrink=k=>{e.style.fontSize='';let f=parseFloat(getComputedStyle(e).fontSize);const min=f*k;while(over()&&f>min){f-=3;e.style.fontSize=f+'px'}};
@@ -2333,6 +2425,7 @@ $('#rFeel').addEventListener('click',e=>{const b=e.target.closest('[data-f]');if
 $('#rShare').addEventListener('click',()=>{if(!R)return;const url=location.origin+location.pathname,text=(R.shareTxt||'')+(repsTxt(R.reps)?' Répétitions : '+repsTxt(R.reps)+'.':'');if(navigator.share)navigator.share({title:'Rounds',text,url}).catch(()=>{});else copyText(text+'\n'+url,'Bilan copié')});
 /* toucher n'importe où (hors boutons) pour mettre en pause */
 $('#run').addEventListener('click',e=>{/* composedPath : le chemin d'origine du toucher, même si l'icône du bouton a été redessinée entre-temps */
+if($('#run').classList.contains('focused')&&!e.target.closest('button,.ovl,.rsp'))return $('#focusMode').click();
 if(!settings.tapPause||!R||R.done||e.composedPath().some(n=>n.matches&&n.matches('button,.ovl,.rsp')))return;setPaused(!R.paused)});
 document.addEventListener('visibilitychange',()=>{
   if(document.visibilityState==='visible'){mixMode();if(R&&!R.done&&!R.paused&&R.hidAt&&Date.now()-R.hidAt>5000)runNotice('Sons interrompus · gardez l’écran allumé');if(R)R.hidAt=0;try{AC&&AC.state!=='running'&&AC.resume()}catch(e){}try{REG&&REG.update()}catch(e){}
