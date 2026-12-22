@@ -33,6 +33,7 @@ function restore(o){
   const d=defaults();
   cfg={...d};
   if(o&&typeof o==='object'){
+    if(o.series&&typeof o.series==="object")cfg.series=o.series;
     cfg.repGoal=num(o.repGoal||100);
     for(const k of ['layout','sort','main'])if(typeof o[k]==='string')cfg[k]=o[k];
     for(const k of ['keys','modules','hidden','compact','weekly'])if(Array.isArray(o[k]))cfg[k]=o[k].map(v=>String(v||''));
@@ -598,6 +599,6 @@ let longTouch;
 train.addEventListener('pointerdown',e=>{if(!e.target.closest('button,input,select'))longTouch=setTimeout(customize,720)});
 for(const type of ['pointermove','pointerup','pointercancel'])train.addEventListener(type,()=>clearTimeout(longTouch));
 window.addEventListener('pageshow',()=>{if($('#home').classList.contains('on'))renderHome()});
-return {home,hero,more,refine,decorate,editor,begin,clearDraft,saveChange,names,duration,restore:o=>{restore(o);persist()},data:()=>cfg};
+return {library,persist,home,hero,more,refine,decorate,editor,begin,clearDraft,saveChange,names,duration,restore:o=>{restore(o);persist()},data:()=>cfg};
 
 }

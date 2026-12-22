@@ -6,6 +6,7 @@ C'est une app web : ouvrez le site dans Safari, puis Partager → « Sur l'écra
 - `index.html` contient l’interface, le pilotage des séances et les cloches synthétisées.
 - `rounds.css` applique les trois thèmes aux écrans Accueil, Séances, Minuteur et Suivi.
 - `rounds-core.js` gère les intervalles, le stockage local et le chargement des annonces.
+- `training.js` regroupe le coach configurable, les séries, la progression, la génération locale et le bilan de la V28.4 (cache 29).
 - `studio.js` gère les outils V27 de bibliothèque, les profils d’accueil, les blocs, les 112 exercices et le planning hebdomadaire.
 - `sw.js` gère le cache hors ligne. Exécuter `node tools/build_sw.js` avant chaque publication.
 - `voice/f`, `voice/h` : annonces vocales enregistrées (voix Piper « siwis » et « upmc/pierre »).

@@ -5,7 +5,7 @@ const http=require('node:http'),fs=require('node:fs');
 const types={js:'text/javascript',html:'text/html; charset=utf-8',mp3:'audio/mpeg',woff2:'font/woff2',webmanifest:'application/manifest+json'};
 const server=http.createServer((req,res)=>{
   const file=req.url==='/'?'index.html':req.url.slice(1);
-  if(!/^(index\.html|rounds\.css|rounds-core\.js|studio\.js|sw\.js|manifest\.webmanifest|(?:icons|voice|fonts)\/[\w./-]+)$/.test(file)||file.includes('..'))return res.writeHead(404).end();
+  if(!/^(index\.html|rounds\.css|rounds-core\.js|studio\.js|training\.js|sw\.js|manifest\.webmanifest|(?:icons|voice|fonts)\/[\w./-]+)$/.test(file)||file.includes('..'))return res.writeHead(404).end();
   fs.readFile(file,(err,buf)=>{
     if(err)return res.writeHead(404).end();
     // Exposer l’état uniquement sur ce serveur de test.
@@ -30,6 +30,23 @@ async function test(){
       const size=await p.evaluate(()=>[innerWidth,document.documentElement.scrollWidth]);
       assert.equal(size[0],size[1],name+' déborde '+size);
     }
+    await p.click('#generate28');
+    for(const n of [5,10,15,20,30,45,60])await p.selectOption('#mins28',String(n));
+    await p.selectOption('#sport28','Muay-thaï');await check('generator');
+    await p.click('#edit28');await p.click('#guide28');
+    await p.selectOption('#art28','Muay-thaï');await check('coach');
+    await p.fill('#custom28','Jab, low kick');await p.click('#save28');
+    await p.click('#edSave');
+    await p.evaluate(()=>start(store.get('workouts',[]).find(w=>w.guide)));
+    assert.equal(await p.evaluate(()=>R.total),3600);
+    await p.click('#rSkip');await p.waitForSelector('#run.cmb',{timeout:12000});
+    assert.match(await p.textContent('#rComboT'),/low kick/i);
+    await p.click('#rClose');await p.click('#rStop');await p.click('button[data-tab=train]');
+    await p.click('#quickReps');await p.click('#series28 summary');
+    await p.selectOption('#side28','Gauche');await p.click('[data-rp="5"]');await p.click('#endSet28');
+    await check('series');assert.match(await p.textContent('#past28'),/5 Gauche/);
+    await p.click('#rpZero');await p.click('#rpX');
+    await p.evaluate(()=>localStorage.clear());await p.reload();await p.waitForLoadState('networkidle');
     await p.click('#quickReps');await p.click('[data-rp="10"]');await p.click('#rpZero');
     assert.equal(await p.textContent('#rpC'),'0');await p.click('#rpU');
     assert.equal(await p.textContent('#rpC'),'10');await p.click('#rpZero');await p.click('#rpX');
@@ -171,6 +188,18 @@ async function test(){
     await p.click('button[data-tab=stats]');await p.click('#firstRun');
     await p.evaluate(()=>{R.act=200;finish()});
     await check('finish');
+    await p.fill('#extra28 textarea','Bonne séance');
+    assert.equal(await p.evaluate(()=>store.get('history',[])[0].note),'Bonne séance');
+    await p.evaluate(()=>{
+      Object.defineProperty(navigator,'canShare',{configurable:true,value:()=>true});
+      Object.defineProperty(navigator,'share',{configurable:true,value:async ({files})=>{window.card=files[0]}});
+    });
+    await p.click('#image28');await p.waitForFunction(()=>window.card?.size>1000);
+    assert.equal(await p.evaluate(()=>window.card.type),'image/png');
+    await p.evaluate(()=>{delete navigator.share;Object.defineProperty(navigator,'canShare',{configurable:true,value:()=>false})});
+    const download=p.waitForEvent('download',{timeout:15000});await p.click('#image28');
+    assert.equal((await download).suggestedFilename(),'Rounds.png');
+    await p.click('#plan28');await p.click('#confirm28');
     await p.click('#rEnd');await check('stats');
     await p.click('#goalEdit');
     await p.click('#goalSettings .ctl .pl');

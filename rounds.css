@@ -294,3 +294,29 @@ button.moveRow{width:100%}
 .studio .srow>.sbtn{flex-shrink:0}
 .sfield .spin{box-sizing:border-box}
 #validateStep{margin-top:8px}
+
+/* V28 */
+#guide28,#generate28{width:100%;margin-bottom:10px;color:var(--link)}
+#generate28,#save28,#edit28{background:var(--acc);color:var(--accInk)}
+#moves28 label{background:var(--sf2);border-radius:14px;padding:10px;font-size:14px}
+#moves28 input{margin-right:5px}
+#proposal28{font-size:15px;line-height:1.55}
+#proposal28 ol{padding-left:22px}
+#series28 summary{font-weight:700;padding:10px 0 14px;background:linear-gradient(to right,var(--link) var(--progress),var(--line2) 0) bottom/100% 4px no-repeat}
+#past28{color:var(--mu);font-size:14px}
+.metrics28{padding:18px;font-size:14px;color:var(--mu)}
+.metrics28 strong{display:block;color:var(--ink);font:700 23px var(--fH);margin-top:5px}
+.metrics28 p{margin:12px 0}
+.calendar28{display:grid;grid-template-columns:repeat(7,1fr);gap:5px;text-align:center}
+.calendar28 button{height:23px;border-radius:6px;background:var(--sf2);position:relative}
+.calendar28 button:after{content:'';position:absolute;inset:0;border-radius:inherit;background:var(--link);opacity:var(--power)}
+#extra28{width:min(100%,390px);font-size:14px}
+#extra28 textarea,#extra28 input{width:100%;background:transparent;color:inherit;border:1px solid currentColor;padding:10px;border-radius:14px;font:16px var(--fUI);margin:8px 0}
+#extra28 textarea::placeholder{color:inherit;opacity:.8}
+#extra28 .sbtn{flex:1}
+#rDone.on>*{flex-shrink:0}
+@media(prefers-reduced-motion:no-preference){#rDone.on> b{animation:win28 .45s ease-out}}
+@keyframes win28{from{transform:translateY(12px);opacity:0}}
+#rCombo{max-width:92vw;border-radius:20px;overflow-wrap:anywhere}
+#rComboT{max-height:5em;overflow:auto}
+#endSet28:disabled{opacity:.7}

@@ -1023,6 +1023,7 @@ summary{cursor:pointer;padding:12px 0;font-weight:700}
 
 <script src="./rounds-core.js"></script>
 <script src="./studio.js"></script>
+<script src="./training.js"></script>
 <script>
 {
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
@@ -1106,6 +1107,7 @@ const PRESETS2=[
 function fix(w){
   w=JSON.parse(JSON.stringify(w&&typeof w==='object'?w:{}));
   const n=(v,d)=>v===undefined||v===null||v===''||!isFinite(+v)?d:+v;
+  if(w.guide&&(!Array.isArray(w.guide.moves)||typeof w.guide.art!=='string'))delete w.guide;
   w.id=typeof w.id==='string'&&w.id?w.id.slice(0,20):uid();
   w.name=String(w.name||'Séance').slice(0,40);
   w.mode=['int','emom','amrap','chrono','mix'].includes(w.mode)?w.mode:'int';
@@ -1548,6 +1550,7 @@ function replayButton(h,i){
   return replayOf(h)?`<button class="lnk replay" data-replay="${i}" aria-label="Relancer ${esc(h.name)}">Relancer</button>`:'';
 }
 function renderStats(){
+  sport28.progress();
   const {H,month,streak}=stats(),ok=H.filter(h=>h.done);
   const daysDone=new Set(ok.map(h=>dayKey(h.t)));
   const seconds=H.filter(h=>h.t>=weekStart()).reduce((a,h)=>a+(+h.dur||0),0);
@@ -1599,7 +1602,7 @@ function renderStats(){
     <h2>Ce mois-ci</h2><div class="card">${cal}</div>
     ${repStats()}
     <h2>Records</h2><div class="card">${rec}</div>
-    <h2 id="historyTitle">Historique</h2><div class="card"><ul class="hist">${H.slice(0,20).map((h,i)=>`<li><span>${esc(fmtDay(h.t))}</span><b>${esc(h.name)}</b><em class="${h.done?'':'no'}">${esc(fmtLong(+h.dur||0))}${h.rounds?' · '+pl(+h.rounds,h.mode==='amrap'||h.mode==='chrono'?'tour':'round'):''}${h.done?'':' · interrompue'}${h.feel?' · '+FEEL[h.feel]:''}${repsTxt(h.reps)?'<br>'+esc(repsTxt(h.reps)):''}</em>${replayButton(h,i)}</li>`).join('')}</ul>
+    <h2 id="historyTitle">Historique</h2><div class="card"><ul class="hist">${H.slice(0,20).map((h,i)=>`<li><span>${esc(fmtDay(h.t))}</span><b>${esc(h.name)}</b><em class="${h.done?'':'no'}">${esc(fmtLong(+h.dur||0))}${h.rounds?' · '+pl(+h.rounds,h.mode==='amrap'||h.mode==='chrono'?'tour':'round'):''}${h.done?'':' · interrompue'}${h.feel?' · '+FEEL[h.feel]:''}${h.note?'<br>'+esc(h.note):''}${repsTxt(h.reps)?'<br>'+esc(repsTxt(h.reps)):''}</em>${replayButton(h,i)}</li>`).join('')}</ul>
       <button class="lnk" id="histClr" style="color:var(--bad)">Effacer l'historique</button></div>`;
   updGoal();
 }const TALK={off:'Seulement la cloche',low:"Le nom de chaque nouvel exercice et le prochain exercice pendant les longs repos",normal:'En plus : « Repos », « Dernier round » et le bilan de fin',high:'En plus : mi-temps, 10 dernières secondes et encouragements'};
@@ -1674,7 +1677,7 @@ document.addEventListener('click',e=>{
 /* numéro de version : celui du cache hors ligne, sinon lu dans sw.js */
 (async()=>{let v=0;try{v=Math.max(0,...(await caches.keys()).map(x=>+((x.match(/^rounds-v(\d+)$/)||[])[1]||0)))}catch(e){}
   if(!v)try{v=+((await (await fetch('sw.js',{cache:'no-store'})).text()).match(/rounds-v(\d+)/)||[])[1]||0}catch(e){}
-  $('#appV').textContent=v?'Version '+v:''})();
+  $('#appV').textContent=v===29?'Version 28.4':v?'Version '+v:''})();
 function bkDone(){store.set('lastBackup',Date.now());renderBkDate();renderBanners()}
 function renderBkDate(){const t=store.get('lastBackup',0);$('#bkDate').textContent=t?`Dernière sauvegarde : ${new Date(t).toLocaleDateString('fr-FR',{day:'numeric',month:'long',year:'numeric'})}.`:'Aucune sauvegarde pour le moment.'}
 /* VoiceOver : chaque bouton de choix annonce s'il est sélectionné */
@@ -1702,7 +1705,7 @@ function repsUpd(){
   if(R){rpCur=repCanon(repFor());const c=R.reps[rpCur]||0;txt('#rReps',c?'Répétitions · '+c:'+  Répétitions');$('#rReps').setAttribute('aria-label',c?`Compteur de répétitions : ${rpCur}, ${c}`:'Compteur de répétitions')}
   if(!$('#rp').classList.contains('on'))return;
   const day=(repAll()[dayKey(Date.now())]||{})[rpCur]||0,c=R?R.reps[rpCur]||0:day,u=rpUndo[rpUndo.length-1];
-  $('#rpN').textContent=rpCur;$('#rpC').textContent=c;$('#rpS').textContent=R?`Cette séance · aujourd'hui ${day}`:'Aujourd\'hui';
+  sport28.counter(rpCur,c);$('#rpN').textContent=rpCur;$('#rpC').textContent=c;$('#rpS').textContent=R?`Cette séance · aujourd'hui ${day}`:'Aujourd\'hui';
   $('#rpZero').disabled=$('#rpM').disabled=!c;$('#rpU').disabled=!u;$('#rpU').textContent=u?`Annuler ${u.k>0?'+':'−'}${Math.abs(u.k)}${u.n===rpCur?'':' '+u.n}`:'Annuler';
   const L=repUniq([...(R?R.w.exercises.map(e=>repName(e.name)):[]).filter(Boolean).map(repCanon),rpCur,...rpList]).slice(0,14),key=L.join('|');
   const box=$('#rpL');if(box.dataset.k!==key){box.dataset.k=key;box.innerHTML=L.map(n=>`<button data-rn="${esc(n)}">${esc(n)}</button>`).join('')+'<button data-rnew>+ Autre</button>'}
@@ -1710,7 +1713,7 @@ function repsUpd(){
 }
 function repWrite(n,k,day){const D=repAll(),d=D[day]||(D[day]={}),old=d[n]||0,v=Math.max(0,old+k);if(v)d[n]=v;else delete d[n];if(!Object.keys(d).length)delete D[day];store.set('reps',D);
   if(R){const c=Math.max(0,(R.reps[n]||0)+k);if(c)R.reps[n]=c;else delete R.reps[n];
-    if(!R.done)snap();else{if(R.recT){const H=store.get('history',[]),h=H.find(x=>x.t===R.recT);if(h){h.reps={...R.reps};store.set('history',H)}}renderDoneReps()}}
+    if(!R.done)snap();else{const p=$('#extra28 p');p.textContent=p.textContent.replace(/\d+ reps/,Object.values(R.reps).reduce((a,b)=>a+b,0)+' reps');if(R.recT){const H=store.get('history',[]),h=H.find(x=>x.t===R.recT);if(h){h.reps={...R.reps};store.set('history',H)}}renderDoneReps()}}
   repsUpd()}
 function repAdd(k){const day=dayKey(Date.now()),have=R?R.reps[rpCur]||0:(repAll()[day]||{})[rpCur]||0;k=Math.max(k,-have);if(!k)return;
   rpUndo.push({n:rpCur,k,day});store.set('repLast',rpCur);repWrite(rpCur,k,day)}
@@ -1790,7 +1793,7 @@ $('#statsX').addEventListener('click',e=>{
   const replay=e.target.closest('[data-replay]');
   if(replay){const h=store.get('history',[])[+replay.dataset.replay],w=h&&replayOf(h);if(w)start(w);return}
   const w=e.target.closest('[data-tip]');if(w){$('#weekDelta strong').hidden=true;$$('.vchart button').forEach(x=>x.classList.toggle('sel',x===w));$('#wkTip').textContent=w.dataset.tip;return}
-  if(e.target.closest('#repClr')){const o=repAll();store.set('reps',{});renderStats();renderRepCard();studio.home();return undoToast('Répétitions effacées',()=>{store.set('reps',o);renderStats();renderRepCard();studio.home();toast('Répétitions restaurées')})}
+  if(e.target.closest('#repClr')){const o=repAll(),oldSeries=studio.data().series;studio.data().series={};sport28.resetCounters();store.set('reps',{});renderStats();renderRepCard();studio.home();return undoToast('Répétitions effacées',()=>{store.set('reps',o);studio.data().series=oldSeries;sport28.resetCounters();renderStats();renderRepCard();studio.home();toast('Répétitions restaurées')})}
   const b=e.target.closest('#histClr');if(!b)return;
   const old=store.get('history',[]);store.set('history',[]);renderStats();renderHeader();
   undoToast('Historique effacé',()=>{store.set('history',old);renderStats();renderHeader();toast('Historique restauré')});
@@ -1856,7 +1859,7 @@ function applyImport(o){
   saveW();
   if(Array.isArray(o.history)){
     const H=store.get('history',[]),seen=new Set(H.map(h=>h.t));
-    o.history.forEach(h=>{if(h&&isFinite(+h.t)&&!seen.has(+h.t))H.push({t:+h.t,name:String(h.name||'Séance').slice(0,40),mode:String(h.mode||'int').slice(0,8),dur:Math.max(0,+h.dur||0),rounds:Math.max(0,+h.rounds||0),done:!!h.done,...(h.id?{id:String(h.id).slice(0,20)}:{}),...(h.session&&Array.isArray(h.session.exercises)?{session:fix(h.session)}:{}),...(FEEL[+h.feel]?{feel:+h.feel}:{}),...(h.reps?{reps:cleanReps(h.reps)}:{})})});
+    o.history.forEach(h=>{if(h&&isFinite(+h.t)&&!seen.has(+h.t))H.push({t:+h.t,effort:+h.effort||0,rest:+h.rest||0,sport:String(h.sport||''),note:String(h.note||'').slice(0,400),name:String(h.name||'Séance').slice(0,40),mode:String(h.mode||'int').slice(0,8),dur:Math.max(0,+h.dur||0),rounds:Math.max(0,+h.rounds||0),done:!!h.done,...(h.id?{id:String(h.id).slice(0,20)}:{}),...(h.session&&Array.isArray(h.session.exercises)?{session:fix(h.session)}:{}),...(FEEL[+h.feel]?{feel:+h.feel}:{}),...(h.reps?{reps:cleanReps(h.reps)}:{})})});
     H.sort((a,b)=>b.t-a.t);store.set('history',H.slice(0,500));
   }
   /* compteur : pour chaque jour et exercice, on garde le plus grand des deux totaux */
@@ -2036,7 +2039,7 @@ function renderEditor(){
   if(!$('#edit').classList.contains('on')||draft.id!==lastEditorId){
     studio.begin(draft);lastEditorId=draft.id;draftOrig=JSON.stringify(fix(draft));
   }
-  if(draft.mode==='mix'){studio.editor(draft);updDraft();return}
+  if(draft.mode==='mix'){studio.editor(draft);sport28.editor(draft);updDraft();return}
   const d=draft,n=d.exercises.length,full=d.mode==='int';
   /* l'option des coups annoncés n'apparaît que pour la boxe */
   const boxy=d.exercises.some(e=>e.combos||BOXY.test(e.name))||/box|combat/i.test(d.name);
@@ -2072,7 +2075,7 @@ function renderEditor(){
   <div id="preview" class="card"></div>
   <div class="acts">${isNew?'':'<button class="act" id="edDup">Dupliquer</button>'}<button class="act" id="edShare">Partager</button></div>
   ${isNew?'':'<button class="danger" id="edDel">Supprimer la séance</button>'}`;
-  studio.editor(draft);updDraft();
+  studio.editor(draft);sport28.editor(draft);updDraft();
 }
 function updDraft(){
   const free=draft.mode==='chrono',parts=buildSegs(draft);
@@ -2199,13 +2202,13 @@ async function prefetch(list){
   await Promise.all([worker(),worker(),worker()]);
 }
 const playBuf=b=>new Promise(ok=>{const src=AC.createBufferSource();src.buffer=b;src.connect(AC.voiceIn);src.onended=ok;vSrc=src;src.start()});
-const tts=t=>new Promise(ok=>{
-  if(!settings.tts||!('speechSynthesis' in window))return ok();
+const tts=(t,enabled=settings.tts)=>new Promise(ok=>{
+  if(!enabled||!('speechSynthesis' in window))return ok();
   if(!frVoice)pickVoice();
   try{ttsOn=true;const u=new SpeechSynthesisUtterance(t);u.lang='fr-FR';u.rate=1;u.volume=Math.min(1,settings.volVoice/100);if(frVoice)u.voice=frVoice;u.onend=u.onerror=()=>ok();speechSynthesis.speak(u);setTimeout(ok,1500+t.length*90)}catch(e){ok()}
 });
 function hush(){vTok++;vBusy=false;try{vSrc&&vSrc.stop()}catch(e){}vSrc=null;if(ttsOn){ttsOn=false;try{speechSynthesis.cancel()}catch(e){}}}
-async function say(parts,delay=0,force=false){
+async function say(parts,delay=0,force=false,synthesis=settings.tts){
   if(!force&&lvl()<1)return;
   if(!Array.isArray(parts))parts=[parts];
   hush();const tok=vTok;vBusy=true;
@@ -2215,7 +2218,7 @@ async function say(parts,delay=0,force=false){
     const id=CLIP[vnorm(p)];let buf=null;
     if(id&&AC){try{if(AC.state!=='running')AC.resume();buf=await loadClip(id)}catch(e){}}
     if(tok!==vTok)return;
-    if(buf)await playBuf(buf);else await tts(p);
+    if(buf)await playBuf(buf);else await tts(p,synthesis);
     await new Promise(r=>setTimeout(r,90));
   }
   if(tok===vTok)vBusy=false;
@@ -2468,7 +2471,7 @@ function start(w,opt={}){
   const edits=Array.isArray(rs?.edits)?rs.edits:[];
   const segs=roundsCore.restoredSteps(w,edits);if(!segs.length)return;
   const after=[];let acc=0;for(let i=segs.length-1;i>=0;i--){after[i]=acc;acc+=isFinite(segs[i].d)?segs[i].d:0}
-  R={w,segs,edits,manual:segs.some(x=>!isFinite(x.d)&&!x.chrono),effort:new Map(rs?.effort||[]),activeAt:Date.now(),after,total:acc,i:0,quote,motiv,mode:w.mode,theme:w.theme||settings.theme,start:Date.now(),paused:false,pausedAt:0,beep:-1,last:{},cues:{},nextCombo:3,amrap:0,laps:[],act:0,runAt:Date.now(),pre:-1,reps:{},repMap:{}};rpUndo=[];
+  R={w,segs,edits,mixedEffort:rs?.mixedEffort||0,seriesId:rs?.seriesId||Date.now(),restTime:rs?.restTime||0,calls:rs?.calls||0,manual:segs.some(x=>!isFinite(x.d)&&!x.chrono),effort:new Map(rs?.effort||[]),activeAt:Date.now(),after,total:acc,i:0,quote,motiv,mode:w.mode,theme:w.theme||settings.theme,start:Date.now(),paused:false,pausedAt:0,beep:-1,last:{},cues:{},nextCombo:3,amrap:0,laps:[],act:0,runAt:Date.now(),pre:-1,reps:{},repMap:{}};rpUndo=[];
   if(rs){R.i=Math.min(Math.max(0,rs.i|0),segs.length-1);R.start=Date.now()-Math.max(0,+rs.el||0)*1000;R.amrap=rs.amrap|0;R.laps=Array.isArray(rs.laps)?rs.laps:[];R.paused=true;R.pausedAt=Date.now();R.act=Math.max(0,+rs.act||0);R.reps={...rs.reps};R.repMap={...rs.repMap}}
   const run=$('#run');run.dataset.th=R.theme;
   resetControls();run.classList.toggle('flipped',!!settings.flip);run.dataset.focus=settings.focusStyle;
@@ -2600,7 +2603,8 @@ function cue(s){
   else if(s.t==='cool'){snd(s);sayL(1,'Retour au calme.',1500)}
   else snd(s);
 }
-function showCombo(t){$('#rComboT').textContent=t.replace(/[.!]+$/,'').replace(/, /g,' · ');$('#run').classList.add('cmb');fitRun()}
+let comboTimeout;
+function showCombo(t){clearTimeout(comboTimeout);if(R.w.guide)comboTimeout=setTimeout(()=>{$('#run').classList.remove('cmb');if(R&&!R.done)fitRun()},3800);$('#rComboT').textContent=t.replace(/[.!]+$/,'').replace(/, /g,' · ');$('#run').classList.add('cmb');fitRun()}
 /* pendant l'effort : claquement des 10 s, encouragements, enchaînements de coups */
 function coach(s,el,rem){
   const L=lvl(),c=R.cues,fin=isFinite(s.d);
@@ -2614,8 +2618,8 @@ function coach(s,el,rem){
       else if(s.d>=240&&el>20&&rem>75&&el-(c.last||0)>=75&&!vBusy&&!s.combos){c.last=el;say(pick(ENC))}
     }else if(el>20&&el-(c.last||0)>=90&&!vBusy&&!s.combos){c.last=el;say(pick(ENC))}
   }
-  if(s.combos&&L>=1&&el>=R.nextCombo&&(!fin||rem>4)){
-    if(vBusy)R.nextCombo=el+1;else{const cb=pick(COMBOS);say(cb);showCombo(cb);R.nextCombo=el+5+Math.random()*3}
+  if((R.w.guide||s.combos&&L>=1)&&el>=R.nextCombo&&(!fin||rem>4)){
+    if(vBusy)R.nextCombo=el+1;else if(R.w.guide){const q=sport28.sequence(R);say(q.text,0,false,R.w.guide.speak!==false);showCombo(q.text);R.nextCombo=el+q.delay}else{const cb=pick(COMBOS);say(cb);showCombo(cb);R.nextCombo=el+5+Math.random()*3}
   }
 }
 function txt(sel,v){if(R.last[sel]!==v){R.last[sel]=v;$(sel).textContent=v}}
@@ -2682,6 +2686,8 @@ function setPaused(p){
 function playIcon(){const p=!R||R.paused;$('#rPlay').innerHTML=p?I.play:I.pause;$('#rPlay').setAttribute('aria-label',p?'Reprendre':'Pause');
   $('#rpP').innerHTML=$('#rPlay').innerHTML;$('#rpP').setAttribute('aria-label',p?'Reprendre':'Pause');$('#rpK').innerHTML=$('#rSkip').innerHTML;$('#rpK').setAttribute('aria-label',$('#rSkip').getAttribute('aria-label'))}
 function trackEffort(step,seconds,completed=false){
+  if(step?.amrap&&R.mode==='mix')R.mixedEffort=(R.mixedEffort||0)+Math.max(0,Math.min(seconds,step.d));
+  if(step?.t==='rest')R.restTime+=Math.max(0,Math.min(seconds,step.d));
   if(step?.t!=='work'||step.chrono||step.amrap||seconds<=0&&!completed)return;
   const entry=R.effort.get(step.name)||{t:0,n:0};
   entry.t+=Math.min(step.d,seconds);
@@ -2695,7 +2701,7 @@ function completedRounds(){
 }
 function jump(i){if(!R||R.done||!R.segs[i])return;trackEffort(R.segs[R.i],elNow());hush();R.pre=-1;R.i=i;R.start=now();enter(R.paused);tick();snap()}
 /* reprise après fermeture de l'app : position enregistrée toutes les 2 s */
-function snap(){if(!R||R.done)return;R.snapAt=Date.now();store.set('resume',{w:R.w,edits:R.edits,effort:[...R.effort],motiv:R.motiv,i:R.i,el:Math.max(0,elNow()),amrap:R.amrap,laps:R.laps,act:actNow(),reps:R.reps,repMap:R.repMap,at:Date.now()})}
+function snap(){if(!R||R.done)return;R.snapAt=Date.now();store.set('resume',{w:R.w,mixedEffort:R.mixedEffort,seriesId:R.seriesId,calls:R.calls,restTime:R.restTime,edits:R.edits,effort:[...R.effort],motiv:R.motiv,i:R.i,el:Math.max(0,elNow()),amrap:R.amrap,laps:R.laps,act:actNow(),reps:R.reps,repMap:R.repMap,at:Date.now()})}
 /* temps réellement passé en séance (hors pauses) : « Suivant » ne le gonfle pas */
 const actNow=()=>R.act+(R.paused||R.done?0:(Date.now()-R.runAt)/1000);
 function elapsedDone(){
@@ -2707,6 +2713,8 @@ function record(done,dur){
   const H=store.get('history',[]);
   const en={t:Date.now(),id:R.w.id,name:R.w.name,mode:R.mode,dur:Math.round(dur),rounds:R.mode==='amrap'?R.amrap:R.mode==='chrono'?R.laps.length:completedRounds(),done};
   if(Object.keys(R.reps).length)en.reps={...R.reps};
+  en.rest=Math.min(en.dur,Math.round(R.restTime));en.sport=sport28.discipline(R.w);
+  en.effort=['chrono','amrap'].includes(R.mode)?Math.max(0,en.dur-R.w.prep):Math.min(en.dur,Math.round((R.mixedEffort||0)+[...R.effort.values()].reduce((s,x)=>s+x.t,0)));
   en.session=R.w;H.unshift(en);
   // Conserver les programmes complets des vingt résultats visibles.
   if(H[20])delete H[20].session;
@@ -2726,7 +2734,7 @@ function finish(){
   if(ok||dur>=60)record(ok,dur);
   const goal=settings.weekGoal,hit=ok&&before<goal&&before+1>=goal;
   const works=completedRounds();
-  SND.done();renderDoneReps();if($('#rp').classList.contains('on'))openReps();
+  SND.done();sport28.summary(R,ok);renderDoneReps();if($('#rp').classList.contains('on'))openReps();
   const previous=store.get('history',[]).filter(h=>h.done&&h.t!==R.recT);
   const recordTime=previous.length&&previous.every(h=>h.dur<dur);
   $('#rDone b').textContent=!ok?'Séance écourtée':recordTime?'Nouveau record !':hit?'Objectif atteint !':'Bravo !';
@@ -2808,6 +2816,7 @@ try{if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hos
 }}catch(e){}
 
 const studio=createStudio({$,$$,getWorkouts:()=>workouts,getDraft:()=>draft,setDraft:w=>draft=w,settings,saveW,fix,uid,esc,glyph,I,toast,undoToast,openSheet,closeSheet,buildSegs,fmt,fmtLong,weekStart,dayKey,repAll,renderHome,renderLists,setTab,openEditor,editNew,renderEditor,updDraft,start,quickW,libreW,vnorm,segLabel});
+const sport28=training({$,$$,esc,store,studio,openSheet,closeSheet,editNew,fix,start,renderHome,stopRun,settings,toast,fmtLong,dayKey,weekStart,repAll,run:()=>R,current:()=>draft,saveW,all:()=>workouts,uid});
 playIcon();renderHome();checkHash();spCallback();if(spOn())spRefresh();
 // Le guide reste disponible depuis les réglages.
 window.addEventListener('hashchange',checkHash);
