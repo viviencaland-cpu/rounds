@@ -3,8 +3,13 @@
 Minuteur d'intervalles (Tabata, rounds de boxe, EMOM, AMRAP, chrono) pour iPhone, utilisable hors ligne.
 C'est une app web : ouvrez le site dans Safari, puis Partager → « Sur l'écran d'accueil ».
 
-- `index.html` : toute l'app (interface, minuteur, sons de cloche synthétisés).
-- `sw.js` : cache hors ligne (régénéré par `tools/build_sw.py`).
+- `index.html` contient l’interface, le pilotage des séances et les cloches synthétisées.
+- `rounds-core.js` gère les intervalles, le stockage local et le chargement des annonces.
+- `sw.js` gère le cache hors ligne. Exécuter `node tools/build_sw.js` avant chaque publication.
 - `voice/f`, `voice/h` : annonces vocales enregistrées (voix Piper « siwis » et « upmc/pierre »).
 - `fonts/` : polices Anton, Barlow, Inter et Archivo (licence SIL OFL, voir `fonts/LICENSES-OFL.txt`).
-- `tools/` : scripts pour régénérer les voix (`voix.py`) et le cache (`build_sw.py`).
+- `tools/` contient aussi le générateur de voix et les tests.
+
+## Vérification locale
+
+Avec Node.js, Edge et `playwright-core` disponibles, lancer `node tools/test-rounds.js` depuis la racine. Le test ouvre un profil temporaire et un serveur sur la boucle locale. La variable facultative `ROUNDS_SHOTS` indique le dossier des captures.

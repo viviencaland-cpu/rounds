@@ -1,0 +1,115 @@
+// Depuis la racine, avec playwright-core et Edge : node tools/test-rounds.js
+const {chromium}=require('playwright-core');
+const assert=require('node:assert/strict');
+const http=require('node:http'),fs=require('node:fs');
+const types={js:'text/javascript',html:'text/html; charset=utf-8',mp3:'audio/mpeg',woff2:'font/woff2',webmanifest:'application/manifest+json'};
+const server=http.createServer((req,res)=>{
+  const file=req.url==='/'?'index.html':req.url.slice(1);
+  if(!/^(index\.html|rounds-core\.js|sw\.js|manifest\.webmanifest|(?:icons|voice|fonts)\/[\w./-]+)$/.test(file)||file.includes('..'))return res.writeHead(404).end();
+  fs.readFile(file,(err,buf)=>{
+    if(err)return res.writeHead(404).end();
+    // Exposer l’état uniquement sur ce serveur de test.
+    if(file==='index.html')buf=buf.toString().replace('playIcon();renderHome();checkHash();',
+      'Object.assign(window,{totalOf,quickW,settings,applyTheme,renderHome,setTab,finish,start,stopRun,store,setPaused});Object.defineProperty(window,"R",{get:()=>R});playIcon();renderHome();checkHash();');
+    res.writeHead(200,{'Content-Type':types[file.split('.').pop()]||'application/octet-stream'}).end(buf);
+  });
+});
+async function test(){
+  await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
+  const browser=await chromium.launch({channel:process.env.BROWSER_CHANNEL||'msedge'});
+  try{
+    const p=await browser.newPage({viewport:{width:390,height:844},isMobile:true,hasTouch:true});
+    const errors=[];
+    p.on('pageerror',e=>{errors.push(e.message);console.error(e.message)});
+    p.setDefaultTimeout(4500);
+    await p.goto('http://localhost:'+server.address().port+'/');
+    await p.waitForLoadState('networkidle');
+    async function check(name){
+      await p.waitForTimeout(name==='finish'?950:260);
+      if(process.env.ROUNDS_SHOTS)await p.screenshot({path:process.env.ROUNDS_SHOTS+'/'+name+'.png'});
+      const size=await p.evaluate(()=>[innerWidth,document.documentElement.scrollWidth]);
+      assert.equal(size[0],size[1],name+' déborde '+size);
+    }
+    await check('home');
+    await p.click('#prepValue');await p.click('#pkC [data-x="0"]');
+    assert.equal((await p.textContent('#qTotal')).replaceAll('\u00a0',' '),'3 min 50');
+    await p.click('#prepValue');await p.click('#pkC [data-x="10"]');
+    assert.deepEqual(await p.evaluate(()=>[0,5,10,12,20].map(prep=>totalOf({...quickW(),prep}))),[230,235,240,242,250]);
+    await p.click('#qGo');
+    await check('start');
+    assert.equal(await p.textContent('#rTime'),'10');
+    await p.click('#rPlay');
+    await p.click('#rReps');await p.keyboard.press('ArrowRight');
+    assert.equal(await p.evaluate(()=>R.i),0);
+    await p.click('#rpX');
+    await p.setViewportSize({width:667,height:375});
+    await check('land');
+    await p.click('#rClose');
+    await p.keyboard.press('ArrowRight');
+    assert.equal(await p.evaluate(()=>R.i),0);
+    await p.keyboard.press('Escape');
+    await p.click('#rSkip');
+    assert.equal(await p.evaluate(()=>R.i),1);
+    await p.reload();
+    await p.click('#resBtn');
+    assert.deepEqual(await p.evaluate(()=>[R.i,R.paused]),[1,true]);
+    await p.click('#rClose');await p.click('#rStop');
+    await p.setViewportSize({width:390,height:844});
+    await p.click('button[data-tab=list]');await check('list');
+    await p.locator('#list .more').first().click();await p.click('#gsP [data-fav]');
+    assert.equal(await p.locator('#list .more.on').count(),1);
+    await p.click('#newW');await check('edit');
+    await p.click('[data-fold="0"]');assert.equal(await p.isVisible('.exFields'),false);
+    await p.click('#edAdd');await p.fill('.exn[data-i="1"]','Squats');
+    assert.equal(await p.inputValue('.exnote[data-i="1"]'),'');
+    await p.click('[data-mv="1"][data-d="-1"]');
+    assert.equal(await p.inputValue('.exn[data-i="0"]'),'Squats');
+    await p.setViewportSize({width:1280,height:800});await check('wide');
+    await p.setViewportSize({width:320,height:568});await check('small');
+    await p.click('#edSave');
+    for(const theme of ['ring','nuit','clair']){
+      await p.evaluate(t=>{settings.theme=t;applyTheme();renderHome();setTab('train')},theme);
+      await check(theme);
+      await p.click('#qGo');await p.click('#rPlay');await check(theme+'Run');
+      await p.click('#rClose');await p.click('#rStop');
+    }
+    await p.setViewportSize({width:390,height:844});
+    await p.click('button[data-tab=stats]');await p.click('#firstRun');
+    await p.evaluate(()=>{R.act=200;finish()});
+    await check('finish');
+    await p.click('#rEnd');await check('stats');
+    await p.click('.lastResult .replay');
+    assert.equal(await p.evaluate(()=>R.total),240);
+    await p.evaluate(()=>stopRun());
+    const results=await p.evaluate(()=>{
+      const out=[];
+      for(const seconds of [59,60,190,192]){
+        const n=store.get('history',[]).length;
+        start(quickW());setPaused(true);R.act=seconds;
+        if(seconds>=190)finish();
+        stopRun();
+        const h=store.get('history',[]);
+        out.push(h.length===n?null:h[0].done);
+      }
+      return out;
+    });
+    assert.deepEqual(results,[null,false,false,true]);
+    await p.click('button[data-tab=train]');await p.click('#qGo');
+    await p.waitForFunction(()=>navigator.serviceWorker.controller!==null);
+    for(const voice of ['f','h']){
+      const count=fs.readdirSync('voice/'+voice).filter(f=>f.endsWith('.mp3')).length;
+      await p.evaluate(v=>navigator.serviceWorker.controller.postMessage({voices:v}),voice);
+      await p.waitForFunction(async ([v,n])=>{
+        const key=(await caches.keys()).find(k=>k.startsWith('rounds-voice-'));
+        if(!key)return false;
+        const entries=await (await caches.open(key)).keys();
+        return entries.filter(r=>r.url.includes('/voice/'+v+'/')).length>=n;
+      },[voice,count],{timeout:60000,polling:500});
+    }
+    await p.context().setOffline(true);await p.reload();
+    await p.waitForSelector('#resBtn');
+    assert.deepEqual(errors,[]);
+    console.log('Parcours et reprise hors ligne OK');
+  }finally{await browser.close()}
+}
+test().catch(e=>{console.error(e);process.exitCode=1}).finally(()=>server.close());
