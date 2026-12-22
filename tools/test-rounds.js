@@ -32,6 +32,10 @@ async function test(){
     }
     await check('home');
     await p.click('#toggleQuick');
+    await p.click('#prepValue');
+    if(!await p.isVisible('#wheelS'))await p.click('#inputMode');
+    await p.selectOption('#wheelS','12');await p.click('#pkOk');
+    assert.equal(await p.textContent('#prepValue'),'12 s');
     await p.click('#prepValue');await p.click('#pkC [data-x="0"]');
     assert.equal((await p.textContent('#qTotal')).replaceAll('\u00a0',' '),'3 min 50');
     await p.click('#prepValue');await p.click('#pkC [data-x="10"]');
@@ -79,11 +83,24 @@ async function test(){
       assert.equal(await p.isVisible('#rSkip'),false);
       await p.click('#rTime');
       assert.equal(await p.isVisible('#rSkip'),true);
+      await p.click('#openPlan');await p.click('#planPause');
+      await check(theme+'Plan');
+      await p.click('#moreTime');
+      assert.equal(await p.evaluate(()=>R.total),1400);
+      await p.click('#lessTime');
+      await p.click('#extraStep');
+      assert.deepEqual(await p.evaluate(()=>[R.total,R.segs[1].R,R.w.exercises[0].rounds]),[1630,7,6]);
+      await p.click('#planList [data-step="2"]');
+      await p.click('#openPlan');await p.click('#skipRest');
+      assert.equal(await p.evaluate(()=>R.i),3);
+      await p.click('#openPlan');await p.click('#restartStep');
+      await p.click('#rPlay');
       await p.click('#rSkip');
       await check(theme+'Rest');
       await p.setViewportSize({width:667,height:375});
       await p.evaluate(()=>document.documentElement.removeAttribute('style'));
       await check(theme+'Landscape');
+      await p.click('#openPlan');await check(theme+'PlanWide');await p.click('#closePlan');
       await p.click('#rClose');await p.click('#rStop');
       await p.setViewportSize({width:390,height:844});
     }
@@ -138,7 +155,30 @@ async function test(){
       return out;
     });
     assert.deepEqual(results,[null,false,false,true]);
+    await p.evaluate(()=>start({...quickW(),prep:0,exercises:[{name:'Test',work:6,rest:0,rounds:1}]}));
+    await p.waitForSelector('#rDone.on',{timeout:8500});
+    assert.equal(await p.evaluate(()=>store.get('history',[])[0].rounds),1);
+    await p.click('#rEnd');
     await p.click('button[data-tab=train]');await p.click('#qGo');
+    await p.click('#rPlay');
+    await p.locator('#rTime').dblclick({delay:40});
+    assert.equal(await p.evaluate(()=>R.segs[0].d),20);
+    async function swipe(dx,dy){
+      const box=await p.locator('#rTime').boundingBox();
+      const x=box.x+box.width/2,y=box.y+box.height/2;
+      await p.mouse.move(x,y);await p.mouse.down();
+      await p.mouse.move(x+dx,y+dy,{steps:5});await p.mouse.up();
+    }
+    await swipe(-105,0);assert.equal(await p.evaluate(()=>R.i),1);
+    await swipe(105,0);assert.equal(await p.evaluate(()=>R.i),0);
+    await swipe(0,-95);await p.waitForSelector('#plan.on');
+    await p.click('#extraStep');await p.click('#closePlan');
+    await p.click('#lockRun');await check('locked');
+    await p.keyboard.press('ArrowRight');await p.click('#unlockRun');
+    assert.equal(await p.evaluate(()=>!!R.locked&&R.i===0),true);
+    await p.locator('#unlockRun').click({delay:1100});
+    assert.equal(await p.evaluate(()=>R.locked),false);
+    await p.evaluate(()=>{settings.focusDelay=5;settings.focusStyle='minimal';settings.flip=true;settings.motion=false;store.set('settings',settings)});
     await p.waitForFunction(()=>navigator.serviceWorker.controller!==null);
     for(const voice of ['f','h']){
       const count=fs.readdirSync('voice/'+voice).filter(f=>f.endsWith('.mp3')).length;
@@ -153,6 +193,13 @@ async function test(){
     await p.context().setOffline(true);await p.reload();
     await p.waitForSelector('#resBtn');
     assert.equal(await p.locator('.feature').evaluate(el=>getComputedStyle(el).height),'218px');
+    await p.click('#resBtn');
+    assert.deepEqual(await p.evaluate(()=>[R.total,R.paused,R.segs[1].R,R.w.exercises[0].rounds]),[280,true,9,8]);
+    await p.click('#rPlay');
+    await p.waitForSelector('#run.focused.flipped',{timeout:7500});
+    await check('autoFocus');
+    await p.click('#rTime');
+    await p.click('#rClose');await p.click('#rStop');
     assert.deepEqual(errors,[]);
     console.log('Parcours et reprise hors ligne OK');
   }finally{await browser.close()}

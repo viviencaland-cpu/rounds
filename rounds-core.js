@@ -39,6 +39,44 @@ function segments(w){
   return S;
 }
 
+// Les indices du journal correspondent à l'état juste avant chaque opération.
+// Ne jamais modifier les exercices du modèle enregistré.
+function editStep(S,w,edit){
+  const {at,duration,extra}=edit||{},s=S[at];
+  if(!Number.isInteger(at)||!s)return false;
+  if(!extra){
+    if(!Number.isFinite(s.d)||!Number.isInteger(duration)||duration<1||duration>86400)return false;
+    s.d=duration;
+    return true;
+  }
+  if(s.t!=='work'||s.amrap||s.chrono||s.R>=1000)return false;
+  const group=x=>x.t==='work'&&x.c===s.c&&(s.emom||x.n===s.n);
+  let first=at,last=at;
+  while(first>0&&S[first].r>1)first-=S[first-1].t==='rest'?2:1;
+  while(last+1<S.length){
+    const next=last+(S[last+1].t==='rest'?2:1);
+    if(!S[next]||!group(S[next]))break;
+    last=next;
+  }
+  for(let k=first;k<=last;k++){
+    S[k].R++;
+    if(k>at)S[k].r++;
+  }
+  if(S[last+1]?.t==='rest'){
+    S[last+1].R++;
+    S[last+1].r++;
+  }
+  const added={...s,r:s.r+1},rest=s.emom?0:w.exercises[s.n-1].rest;
+  if(rest)S.splice(at+1,0,{t:'rest',d:rest,r:s.r,R:s.R,long:false},added);
+  else S.splice(at+1,0,added);
+  return true;
+}
+function restoredSteps(w,edits){
+  const list=segments(w);
+  if(Array.isArray(edits))for(const edit of edits)editStep(list,w,edit);
+  return list;
+}
+
 // Un seul téléchargement et un seul décodage pour chaque extrait demandé.
 const vCache=new Map();
 function clip(AC,voice,id){
@@ -48,5 +86,5 @@ function clip(AC,voice,id){
   return vCache.get(k);
 }
 
-return {store,segments,clip};
+return {store,segments,clip,editStep,restoredSteps};
 })();

@@ -871,7 +871,7 @@ summary{cursor:pointer;padding:12px 0;font-weight:700}
 
   <div class="tab" data-tab="set" hidden>
     <h1>Réglages</h1>
-    <nav class="jump" aria-label="Sections des réglages"><button data-to="sStyle">Style</button><button data-to="sSon">Sons et coach</button><button data-to="spH">Spotify</button><button data-to="sBk">Sauvegarde</button><button data-to="sAbout">À propos</button></nav>
+    <nav class="jump" aria-label="Sections des réglages"><button data-to="sStyle">Style</button><button data-to="sRun">En séance</button><button data-to="sSon">Sons et coach</button><button data-to="spH">Spotify</button><button data-to="sBk">Sauvegarde</button><button data-to="sAbout">À propos</button></nav>
     <h2 id="sStyle">Style de l'app</h2>
     <div class="themes" id="themes" role="group" aria-label="Style de l'app">
       <button data-thp="ring"><span class="sw sw-ring" aria-hidden="true">1:47</span><b>Ring</b><small>Boxe, soir de combat</small></button>
@@ -879,6 +879,20 @@ summary{cursor:pointer;padding:12px 0;font-weight:700}
       <button data-thp="clair"><span class="sw sw-clair" aria-hidden="true">1:47</span><b>Clair</b><small>Plein jour, extérieur</small></button>
     </div>
     <details class="help"><summary>Style et son sur iPhone</summary><p class="hint">Modifiez le style dans les options de chaque séance. Après un changement vers ou depuis Clair, rouvrez Rounds pour actualiser la barre système. Gardez l’écran allumé pour entendre la cloche et la voix.</p></details>
+    <h2 id="sRun">En séance</h2>
+    <div class="card" id="runPrefs">
+      <label class="tg col"><span>Affichage Focus</span><select class="spin" id="focusStyle"><option value="sport">Sport · exercice et round</option><option value="minimal">Minimal · chrono seul</option><option value="coach">Coach · exercice et consignes</option></select></label>
+      <label class="tg col"><span>Focus après inactivité</span><select class="spin" id="focusDelay"><option value="0">Désactivé</option><option value="5">5 secondes</option><option value="10">10 secondes</option><option value="20">20 secondes</option><option value="30">30 secondes</option></select></label>
+      <label class="tg"><span>Affichage inversé<small>Retourne la séance de 180°</small></span><input type="checkbox" data-set="flip"><i></i></label>
+      <label class="tg"><span>Animations<small>Décompte, transitions et progression</small></span><input type="checkbox" data-set="motion"><i></i></label>
+      <label class="tg"><span>Vibrations<small>Si le navigateur les prend en charge</small></span><input type="checkbox" data-set="haptic"><i></i></label>
+      <label class="tg"><span>Toucher l'écran pour pause<small>Pratique avec les gants</small></span><input type="checkbox" data-set="tapPause"><i></i></label>
+      <label class="tg"><span>Double toucher<small>Ajouter 10 secondes à l’étape</small></span><input type="checkbox" data-set="doubleTap"><i></i></label>
+      <label class="tg"><span>Balayage horizontal<small>Gauche pour avancer, droite pour revenir</small></span><input type="checkbox" data-set="swipeSteps"><i></i></label>
+      <label class="tg"><span>Balayage vers le haut<small>Ouvrir le déroulé sans arrêter la séance</small></span><input type="checkbox" data-set="swipePlan"><i></i></label>
+      <label class="tg"><span>Appui long<small>Verrouiller les commandes</small></span><input type="checkbox" data-set="holdLock"><i></i></label>
+    </div>
+    <p class="hint">En Focus, touchez le fond pour retrouver les commandes. Pour déverrouiller, maintenez le cadenas pendant une seconde.</p>
     <h2 id="sSon">Sons et coach</h2>
     <div class="card" id="settings">
       <label class="tg"><span>Cloche<small>1 coup au début du round, 3 à la fin</small></span><input type="checkbox" data-set="sound"><i></i></label>
@@ -890,7 +904,7 @@ summary{cursor:pointer;padding:12px 0;font-weight:700}
       <label class="tg"><span>Lire aussi les noms non enregistrés<small>Avec la voix de l'iPhone, qui coupe la musique pendant l'annonce</small></span><input type="checkbox" data-set="tts"><i></i></label>
       <label class="tg"><span>Décompte vocal 3, 2, 1<small>La voix compte les 3 dernières secondes au lieu des bips</small></span><input type="checkbox" data-set="count"><i></i></label>
       <label class="tg"><span>Phrases de motivation<small>Pour une préparation de 12 s ou plus. Sinon, le départ reste court.</small></span><input type="checkbox" data-set="motiv"><i></i></label>
-      <label class="tg"><span>Toucher l'écran pour pause<small>Pratique avec les gants</small></span><input type="checkbox" data-set="tapPause"><i></i></label>
+
       <label class="tg"><span>Garder l'écran allumé</span><input type="checkbox" data-set="wake"><i></i></label>
       <div class="tg"><span>Tester les sons<small>Lancez votre musique, puis touchez Tester</small></span><button class="tst" id="tstSnd">Tester</button></div>
     </div>
@@ -923,6 +937,11 @@ summary{cursor:pointer;padding:12px 0;font-weight:700}
   <div class="pn">
     <b id="pkT"></b>
     <div class="chips" id="pkC"></div>
+    <button id="inputMode" class="lnk" type="button">Saisir au clavier</button>
+    <div id="wheelTime" hidden>
+      <label><select id="wheelM" aria-label="Minutes"></select> min</label>
+      <label><select id="wheelS" aria-label="Secondes"></select> s</label>
+    </div>
     <div class="pkin">
       <label class="pkm"><input id="pkM" type="number" inputmode="numeric" pattern="[0-9]*" min="0" max="120" aria-label="Minutes"><span>min</span></label>
       <span class="pkc">:</span>
@@ -978,7 +997,19 @@ summary{cursor:pointer;padding:12px 0;font-weight:700}
       <button id="rPlay" class="big" aria-label="Pause"></button>
       <button id="rSkip" aria-label="Suivant"></button>
     </div>
-    <button id="rReps" aria-label="Compteur de répétitions">+ Répétitions</button>
+    <div class="runTools"><button id="openPlan" aria-haspopup="dialog">Déroulé</button><button id="rReps" aria-label="Compteur de répétitions">+ Répétitions</button><button id="lockRun" aria-label="Verrouiller les commandes"></button></div>
+  </div>
+  <div id="shield" hidden><button id="unlockRun" aria-label="Maintenir une seconde pour déverrouiller">Maintenir pour déverrouiller</button></div>
+  <div id="plan" class="ovl" role="dialog" aria-modal="true" aria-labelledby="planTitle">
+    <div class="planPanel">
+      <div class="planTop"><div><b id="planTitle">Déroulé</b><small id="planTotal"></small></div><button id="planPause">Pause</button><button id="closePlan" class="ib" aria-label="Fermer le déroulé">×</button></div>
+      <div id="planList" aria-label="Étapes de la séance"></div>
+      <div class="planTools">
+        <div class="planAdjust"><button id="lessTime">−10 s</button><strong id="planTime"></strong><button id="moreTime">+10 s</button></div>
+        <div class="planOptions"><button id="restartStep">Recommencer</button><button id="extraStep">+ 1 round</button><button id="skipRest">Passer le repos</button></div>
+        <small id="planStatus" role="status">Les changements restent limités à cette séance.</small>
+      </div>
+    </div>
   </div>
   <div class="ovl done" id="rDone" role="dialog" aria-label="Bilan de séance"><b>Bravo !</b><p id="rDoneTxt"></p><p id="rDoneSub"></p><div class="dgoal" id="rGoal" aria-hidden="true"><i></i></div><div class="dex" id="rDoneEx"></div><div class="dex" id="rDoneReps"></div>
     <div class="feel" id="rFeel" role="group" aria-label="Ressenti"><span>Ressenti</span><div><button data-f="1">Facile</button><button data-f="2">Bien</button><button data-f="3">Dur</button><button data-f="4">Très dur</button></div></div>
@@ -1089,7 +1120,7 @@ if(!store.get('presets2',0)){
 }
 let workouts=raw.map(fix);
 let quick=Object.assign({work:20,rest:10,rounds:8,prep:10},store.get('quick',{}));
-let settings=Object.assign({sound:true,wake:true,motiv:true,coach:'f',clap:true,tapPause:true,volBell:100,volVoice:100,weekGoal:3,theme:'ring',tts:false,count:false},store.get('settings',{}));
+let settings=Object.assign({focusStyle:'sport',focusDelay:0,flip:false,motion:true,haptic:true,doubleTap:true,swipeSteps:true,swipePlan:true,holdLock:true,sound:true,wake:true,motiv:true,coach:'f',clap:true,tapPause:true,volBell:100,volVoice:100,weekGoal:3,theme:'ring',tts:false,count:false},store.get('settings',{}));
 if(!['off','low','normal','high'].includes(settings.talk))settings.talk=settings.voice===false?'off':'normal';
 if(!THEMES[settings.theme])settings.theme='ring';
 const saveW=()=>store.set('workouts',workouts);
@@ -1159,6 +1190,23 @@ const CHIPS={prep:[0,5,10,12,15,20,30,45,60],rest:[0,5,10,15,20,30,45,60,90,120]
   amrapDur:[300,420,600,720,900,1200,1500,1800,2400,3600],emomInt:[20,30,40,45,60,90,120,180],weekGoal:[1,2,3,4,5,6,7]};
 const UNIT={rounds:'rounds',cycles:'tours',emomN:'fois',weekGoal:'séances'};
 document.addEventListener('click',e=>{const v=e.target.closest('.st .val, button.qtile');if(v)openPick(v.closest('.st'))});
+function switchPicker(wheels){
+  $('#wheelTime').hidden=!wheels;
+  $('.pkin').hidden=wheels;
+  $('#inputMode').textContent=wheels?'Saisir au clavier':'Choisir avec les roulettes';
+  if(wheels){
+    const value=Math.max(0,Number($('#pkM').value)*60+Number($('#pkS').value));
+    $('#wheelM').selectedIndex=Math.min(Math.floor(value/60),$('#wheelM').length-1);
+    $('#wheelS').selectedIndex=Math.floor(value%60);
+    readWheels();
+  }
+}
+function readWheels(){
+  $('#pkM').value=$('#wheelM').value;
+  $('#pkS').value=$('#wheelS').value;
+}
+$('#wheelTime').onchange=readWheels;
+$('#inputMode').onclick=()=>switchPicker($('#wheelTime').hidden);
 function openPick(st){
   pkSt=st;const k=st.dataset.k,last=k.split('.').pop(),time=st.dataset.kind==='time',v=getP(scopeObj(st.dataset.s),k),[mn,mx]=LIM[last];
   $('#pkT').textContent=st.querySelector('.lb').textContent;
@@ -1166,9 +1214,16 @@ function openPick(st){
   $('#pkM').value=time?Math.floor(v/60):'';$('#pkS').value=time?v%60:v;
   $('#pkU').textContent=time?'s':(UNIT[last]||'');
   $('#pkC').innerHTML=(CHIPS[last]||CHIPS[time?'time':'n']).filter(x=>x>=mn&&x<=mx).map(x=>`<button data-x="${x}" class="${x===v?'on':''}">${time?fmtS(x):x}</button>`).join('');
+  $('#inputMode').hidden=!time;
+  if(time){
+    const options=n=>Array.from({length:n},(_,i)=>new Option(String(i).padStart(2,'0'),String(i)));
+    $('#wheelM').replaceChildren(...options(Math.floor(mx/60)+1));
+    $('#wheelS').replaceChildren(...options(60));
+  }
+  switchPicker(time&&matchMedia('(pointer:coarse)').matches);
   $('#pick').classList.add('on');
   /* au doigt, le clavier ne s'ouvre qu'en touchant le champ : les raccourcis restent visibles */
-  if(matchMedia('(pointer:fine)').matches){const f=time&&v>=60?$('#pkM'):$('#pkS');f.focus();f.select()}
+  if($('#wheelTime').hidden&&matchMedia('(pointer:fine)').matches){const f=time&&v>=60?$('#pkM'):$('#pkS');f.focus();f.select()}
 }
 const closePick=()=>{$('#pick').classList.remove('on');pkSt=null;try{document.activeElement.blur()}catch(e){}};
 function okPick(){
@@ -1185,7 +1240,7 @@ $('#pick').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault()
 /* panneau générique, message bref */
 let activePanel=null,returnFocus=null;
 function syncPanel(){
-  const panel=$('#rp.on')||$('#gs.on')||$('#pick.on')||$('#run.on #rSheet.on')||$('#run.on #rDone.on');
+  const panel=$('#run.on #plan.on')||$('#rp.on')||$('#gs.on')||$('#pick.on')||$('#run.on #rSheet.on')||$('#run.on #rDone.on');
   if(panel===activePanel)return;
   if(!activePanel)returnFocus=panel?.id==='pick'?pkSt?.querySelector('button.val')||pkSt:document.activeElement;
   activePanel=panel;
@@ -1200,9 +1255,10 @@ function syncPanel(){
   }else if(returnFocus?.isConnected)returnFocus.focus({preventScroll:true});
 }
 const panelObserver=new MutationObserver(syncPanel);
-for(const el of $$('#gs,#rp,#pick,#rSheet,#rDone,#run'))panelObserver.observe(el,{attributes:true,attributeFilter:['class']});
+for(const el of $$('#gs,#rp,#pick,#rSheet,#rDone,#run,#plan'))panelObserver.observe(el,{attributes:true,attributeFilter:['class']});
 document.addEventListener('keydown',e=>{
   if(e.key!=='Escape'||!activePanel)return;
+  if(activePanel.id==='plan')closePlan();
   if(activePanel.id==='rp')closeReps();
   if(activePanel.id==='gs')closeSheet();
   if(activePanel.id==='pick')closePick();
@@ -1535,7 +1591,20 @@ function renderStats(){
       <button class="lnk" id="histClr" style="color:var(--bad)">Effacer l'historique</button></div>`;
   updGoal();
 }const TALK={off:'Seulement la cloche',low:"Le nom de chaque nouvel exercice et le prochain exercice pendant les longs repos",normal:'En plus : « Repos », « Dernier round » et le bilan de fin',high:'En plus : mi-temps, 10 dernières secondes et encouragements'};
+function motionPrefs(){
+  document.documentElement.classList.toggle('still',!settings.motion);
+}
+$('#runPrefs').addEventListener('change',e=>{
+  const t=e.target;
+  if(t.dataset.set)settings[t.dataset.set]=t.checked;
+  else if(t.id==='focusStyle')settings.focusStyle=t.value;
+  else if(t.id==='focusDelay')settings.focusDelay=Number(t.value);
+  saveS();motionPrefs();
+});
 function renderSettings(){
+  motionPrefs();
+  $('#focusDelay').value=settings.focusDelay;
+  $('#focusStyle').value=settings.focusStyle;
   $$('[data-set]').forEach(i=>i.checked=!!settings[i.dataset.set]);
   $$('#themes button').forEach(b=>{const on=b.dataset.thp===settings.theme;b.classList.toggle('on',on);b.setAttribute('aria-pressed',on)});
   $$('#coach button').forEach(b=>b.classList.toggle('on',b.dataset.v===settings.coach));
@@ -1549,7 +1618,7 @@ function renderBanners(){
   if(updReady)b.push(`<div class="ban"><span><b>Nouvelle version disponible</b>Elle s'installe en une seconde.</span><button id="updBtn">Mettre à jour</button></div>`);
   const r=store.get('resume',null);
   if(r&&r.w&&!R&&Date.now()-r.at<12*3600e3){
-    const segs=buildSegs(r.w),s=segs[Math.min(r.i,segs.length-1)]||{};
+    const segs=roundsCore.restoredSteps(fix(r.w),r.edits),s=segs[Math.min(r.i,segs.length-1)]||{};
     const where=s.t==='work'&&!s.amrap&&!s.chrono?' · '+roundTxt(s):'';
     b.push(`<div class="ban"><span><b>Séance interrompue</b>${esc(r.w.name+where)}</span><button id="resBtn">Reprendre</button><button class="x" id="resNo" aria-label="Ignorer">${I.x}</button></div>`);
   }
@@ -1775,7 +1844,9 @@ function applyImport(o){
     for(const [k,v] of Object.entries(o.reps)){if(!/^\d{8}$/.test(k))continue;const d=D[k]||{};for(const [n,c] of Object.entries(cleanReps(v)))d[n]=Math.max(d[n]||0,c);if(Object.keys(d).length)D[k]=d}
     store.set('reps',D)}
   if(o.settings&&typeof o.settings==='object'){const s=o.settings;
-    ['sound','wake','motiv','clap','tapPause','tts'].forEach(k=>{if(typeof s[k]==='boolean')settings[k]=s[k]});
+    if(['sport','coach','minimal'].includes(s.focusStyle))settings.focusStyle=s.focusStyle;
+    if([0,5,10,20,30].includes(s.focusDelay))settings.focusDelay=s.focusDelay;
+    ['sound','wake','motiv','clap','tapPause','tts','count','flip','motion','haptic','doubleTap','swipeSteps','swipePlan','holdLock'].forEach(k=>{if(typeof s[k]==='boolean')settings[k]=s[k]});
     if(['f','h'].includes(s.coach))settings.coach=s.coach;if(TALK[s.talk])settings.talk=s.talk;if(THEMES[s.theme])settings.theme=s.theme;
     ['volBell','volVoice'].forEach(k=>{if(isFinite(+s[k]))settings[k]=Math.min(200,Math.max(0,+s[k]))});
     if(isFinite(+s.weekGoal))settings.weekGoal=clampK('weekGoal',s.weekGoal);saveS();applyTheme();}
@@ -2135,15 +2206,240 @@ $('#focusMode').onclick=()=>{
   const focused=$('#run').classList.toggle('focused');
   $('#focusMode').setAttribute('aria-pressed',String(focused));requestFit();
 };
+
+/* V26 · lecture et ajustements temporaires */
+const screenRun=$('#run'),plan=$('#plan'),planList=$('#planList');
+let pageStart=0,displayedStep=-1;
+function tactile(ms=18){
+  if(settings.haptic&&!document.hidden)try{navigator.vibrate?.(ms)}catch{}
+}
+function closePlan(){
+  plan.classList.remove('on');
+  if(R)R.activeAt=Date.now();
+}
+function showPlan(){
+  if(!R||R.done||R.locked||activePanel)return;
+  plan.classList.add('on');
+  $('#planTitle').textContent=R.w.name;
+  $('#planStatus').textContent='Les changements restent limités à cette séance.';
+  renderPlan(true);
+}
+function renderPlan(center=false){
+  if(!plan.classList.contains('on'))return;
+  displayedStep=R.i;
+  const list=R.segs,current=list[R.i];
+  if(center)pageStart=Math.floor(R.i/60)*60;
+  const end=Math.min(pageStart+60,list.length);
+  const pager=(n,title)=>`<button class="planPage" data-page="${n}">${title}</button>`;
+  let html=pageStart?pager(pageStart-60,'Étapes précédentes'):'';
+  for(let i=pageStart;i<end;i++){
+    const step=list[i],here=i===R.i;
+    html+=`<button data-step="${i}" class="step ${step.t}" ${here?'aria-current="step"':''}>
+      <span>${i+1}</span><b>${esc(segLabel(step))}${step.C>1?` · tour ${step.c}`:''}</b>
+      <time>${isFinite(step.d)?fmt(step.d):'Libre'}</time></button>`;
+  }
+  planList.innerHTML=html+(end<list.length?pager(end,'Étapes suivantes'):'');
+  $('#extraStep').hidden=!['int','emom'].includes(R.mode)||!list.slice(R.i).some(x=>x.t==='work');
+  $('#extraStep').textContent=R.mode==='emom'?'+ 1 intervalle':'+ 1 round';
+  $('#skipRest').hidden=current.t!=='rest';
+  $('#restartStep').textContent=current.t==='work'&&!current.chrono&&!current.amrap?'Rejouer le round':'Recommencer';
+  $('#lessTime').hidden=$('#moreTime').hidden=!isFinite(current.d);
+  syncPlan(current,elNow());
+  const currentRow=planList.querySelector('[aria-current]');
+  planList.scrollTop=center&&currentRow?currentRow.offsetTop-(planList.clientHeight-currentRow.offsetHeight)/2:0;
+}
+function syncPlan(s,elapsed){
+  if(!plan.classList.contains('on'))return;
+  if(displayedStep!==R.i)return renderPlan(true);
+  const remaining=Math.max(0,Math.ceil(s.d-elapsed));
+  const value=fmt(isFinite(s.d)?remaining:Math.floor(elapsed));
+  const time=planList.querySelector('[aria-current] time');
+  if(time&&time.textContent!==value)time.textContent=value;
+  const total=R.mode==='chrono'?'Chrono libre':fmt(remaining+R.after[R.i])+' restantes';
+  const label=(R.paused?'En pause · ':'')+total;
+  if($('#planTotal').textContent!==label)$('#planTotal').textContent=label;
+  if($('#planTime').textContent!==value)$('#planTime').textContent=value;
+  const action=R.paused?'Reprendre':'Pause';
+  if($('#planPause').textContent!==action)$('#planPause').textContent=action;
+  $('#lessTime').disabled=remaining<=1;
+}
+function refreshTimes(edit){
+  if(!roundsCore.editStep(R.segs,R.w,edit))return false;
+  const log=R.edits,last=log.at(-1);
+  if(!edit.extra&&last&&!last.extra&&last.at===edit.at)last.duration=edit.duration;
+  else log.push(edit);
+  R.total=0;R.after.length=R.segs.length;
+  for(let i=R.segs.length-1;i>=0;i--){
+    R.after[i]=R.total;
+    if(isFinite(R.segs[i].d))R.total+=R.segs[i].d;
+  }
+  R.pre=-1;R.beep=-1;
+  buildTimeline();
+  const s=R.segs[R.i];
+  R.lastRound=s.t==='work'&&!s.amrap&&!s.chrono&&s.workIndex===R.works&&R.works>1;
+  $('#rPips').innerHTML=pipsHtml(s);
+  R.progress=$('#rPips .c');
+  markTimeline();tick();snap();
+  if(!R.done){renderPlan(true);requestFit();tactile()}
+  return true;
+}
+function planMessage(text){
+  if(plan.classList.contains('on'))$('#planStatus').textContent=text;
+  else runNotice(text);
+}
+function adjustTime(delta){
+  if(!R||R.done||R.locked)return;
+  const s=R.segs[R.i];
+  if(!isFinite(s.d))return;
+  const duration=Math.max(Math.ceil(elNow()+1),s.d+delta);
+  const change=duration-s.d;
+  if(!change||Math.sign(change)!==Math.sign(delta))return;
+  if(refreshTimes({at:R.i,duration}))planMessage((change>0?'+':'')+change+' s · '+phaseName(s));
+}
+$('#openPlan').onclick=showPlan;
+$('#closePlan').onclick=closePlan;
+plan.onclick=e=>{if(e.target===plan)closePlan()};
+$('#planPause').onclick=()=>setPaused(!R.paused);
+$('#lessTime').onclick=()=>adjustTime(-10);
+$('#moreTime').onclick=()=>adjustTime(10);
+$('#extraStep').onclick=()=>{
+  const at=R.segs.findIndex((s,i)=>i>=R.i&&s.t==='work');
+  if(at<0)return;
+  const title=R.segs[at].name;
+  planMessage(refreshTimes({at,extra:true})?'Ajout après '+title:'Limite atteinte');
+};
+$('#restartStep').onclick=()=>{closePlan();jump(R.i)};
+$('#skipRest').onclick=()=>{if(R.segs[R.i].t==='rest'){closePlan();jump(R.i+1)}};
+planList.onclick=e=>{
+  const page=e.target.closest('[data-page]');
+  if(page){pageStart=Number(page.dataset.page);renderPlan();return}
+  const row=e.target.closest('[data-step]');
+  if(!row)return;
+  closePlan();jump(Number(row.dataset.step));
+};
+
+/* Les gestes ne démarrent jamais sur une commande ou une fenêtre. */
+let pointer=null,longTimer,tapTimer,releaseTimer,ignoreClick=0;
+const lockIcon='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="5" y="10" width="14" height="11" rx="3"/><path d="M8 10V7a4 4 0 0 1 8 0v3M12 14v3"/></svg>';
+$('#lockRun').innerHTML=lockIcon;
+$('#unlockRun').insertAdjacentHTML('afterbegin',lockIcon);
+$('#openPlan').insertAdjacentHTML('afterbegin',glyph('list'));
+function cancelRelease(){
+  clearTimeout(releaseTimer);$('#unlockRun').classList.remove('holding');
+}
+function cancelInput(){
+  pointer=null;clearTimeout(longTimer);clearTimeout(tapTimer);tapTimer=null;cancelRelease();
+}
+function setLocked(value){
+  if(!R)return;
+  cancelInput();
+  R.locked=value;R.activeAt=Date.now();
+  $('#shield').hidden=!value;
+  screenRun.classList.toggle('locked',value);
+  for(const node of $$('#run .hero,#run .lower'))node.inert=value;
+  if(value)$('#unlockRun').focus({preventScroll:true});
+  tactile(35);
+}
+function resetControls(){
+  cancelInput();closePlan();ignoreClick=0;
+  if(R?.locked)setLocked(false);
+  screenRun.classList.remove('focused','locked','flipped','lastWork','warning');
+  screenRun.style.removeProperty('--blend');
+  if(R)clearTimeout(R.notice);
+}
+$('#lockRun').onclick=()=>setLocked(true);
+const unlock=$('#unlockRun');
+unlock.onpointerdown=e=>{
+  cancelRelease();
+  unlock.setPointerCapture(e.pointerId);
+  unlock.classList.add('holding');
+  releaseTimer=setTimeout(()=>{ignoreClick=Date.now()+450;setLocked(false)},950);
+};
+unlock.onpointercancel=unlock.onpointerup=unlock.onlostpointercapture=cancelRelease;
+unlock.onclick=e=>{if(e.detail===0)setLocked(false)};
+window.addEventListener('blur',cancelInput);
+function controlTarget(e){
+  return e.composedPath().some(n=>n.matches?.('button,.ovl,.rsp,#shield,input,select'));
+}
+screenRun.addEventListener('pointerdown',e=>{
+  if(!R||R.done||R.locked||activePanel)return;
+  R.activeAt=Date.now();
+  if(!e.isPrimary||e.button!==0||controlTarget(e)){cancelInput();return}
+  pointer={id:e.pointerId,x:e.clientX,y:e.clientY,start:Date.now()};
+  if(settings.holdLock)longTimer=setTimeout(()=>{
+    if(pointer&&!R?.done&&R){ignoreClick=Date.now()+550;setLocked(true)}
+  },700);
+});
+screenRun.addEventListener('pointermove',e=>{
+  if(pointer?.id===e.pointerId&&Math.hypot(e.clientX-pointer.x,e.clientY-pointer.y)>12)clearTimeout(longTimer);
+});
+screenRun.addEventListener('pointercancel',cancelInput);
+screenRun.addEventListener('pointerup',e=>{
+  if(pointer?.id!==e.pointerId)return;
+  const p=pointer;pointer=null;clearTimeout(longTimer);
+  const sign=settings.flip?-1:1,dx=(e.clientX-p.x)*sign,dy=(e.clientY-p.y)*sign;
+  if(Math.hypot(dx,dy)<18)return;
+  ignoreClick=Date.now()+400;
+  clearTimeout(tapTimer);tapTimer=null;
+  if(Date.now()-p.start>1000||!R||R.done||R.locked||activePanel)return;
+  if(settings.swipePlan&&dy< -55&&-dy>Math.abs(dx)*1.25){
+    if(screenRun.classList.contains('focused'))$('#focusMode').click();
+    showPlan();
+  }else if(settings.swipeSteps&&Math.abs(dx)>60&&Math.abs(dx)>Math.abs(dy)*1.35){
+    const target=R.i+(dx<0?1:-1);
+    if(R.segs[target]){jump(target);tactile()}
+  }
+});
+screenRun.addEventListener('contextmenu',e=>{if(R&&!R.done&&!controlTarget(e))e.preventDefault()});
+screenRun.addEventListener('click',e=>{
+  if(!R||R.done||R.locked||activePanel||controlTarget(e)||Date.now()<ignoreClick)return;
+  R.activeAt=Date.now();
+  if(screenRun.classList.contains('focused'))return $('#focusMode').click();
+  const session=R,index=R.i;
+  const tap=()=>{
+    tapTimer=null;
+    if(R===session&&!R.done&&!R.locked&&!activePanel&&settings.tapPause)setPaused(!R.paused);
+  };
+  if(!settings.doubleTap||R.segs[index].chrono)return tap();
+  if(tapTimer){clearTimeout(tapTimer);tapTimer=null;adjustTime(10)}
+  else tapTimer=setTimeout(tap,260);
+});
+function motionEnabled(){
+  return settings.motion&&!matchMedia('(prefers-reduced-motion: reduce)').matches;
+}
+function animateDigit(el,urgent){
+  if(!motionEnabled()||R.paused||document.hidden||!el.animate)return;
+  el.animate(urgent?[{scale:'1'},{scale:'1.045',offset:.35},{scale:'1'}]:[{opacity:.8,translate:'0 2px'},{opacity:1,translate:'0 0'}],{duration:urgent?360:145,easing:'ease-out'});
+}
+function updateControls(s,el,rem){
+  syncPlan(s,el);
+  if(document.hidden)return;
+  const time=Date.now();
+  if(!R.locked&&!activePanel&&!R.paused&&settings.focusDelay&&!screenRun.classList.contains('focused')&&time-R.activeAt>=settings.focusDelay*1000)$('#focusMode').click();
+  const half=s.t==='work'&&isFinite(s.d)&&s.d>=15&&el>=s.d/2&&el<s.d/2+2;
+  const final=R.lastRound&&el<2.5;
+  const urgent=rem<=3&&!R.paused;
+  if(!R.paused&&(half||final))txt('#rPhase',half?'Mi-temps':'Dernier round');
+  screenRun.classList.toggle('lastWork',!!final);
+  screenRun.classList.toggle('warning',urgent);
+  const next=R.segs[R.i+1];
+  if(urgent&&next&&motionEnabled()){
+    screenRun.style.setProperty('--nextColor','var(--'+next.t+')');
+    screenRun.style.setProperty('--blend',Math.round((3-rem)*8)+'%');
+  }else if(screenRun.style.getPropertyValue('--blend'))screenRun.style.removeProperty('--blend');
+  if(!R.paused&&R.feedbackStep!==s){R.feedbackStep=s;if(R.i>0)tactile(28)}
+}
 function start(w,opt={}){
   cancelPreview();unlockAudio();hush();store.set('lockTip',1);$('#toast').classList.remove('on','act');
   w=fix(w);const rs=opt.resume;
   const motiv=w.id!=='libre'&&w.prep>=12&&(rs?!!rs.motiv:settings.motiv),quote=!rs&&motiv?pickMotiv():'';
-  const segs=buildSegs(w);if(!segs.some(s=>s.t==='work'))return;
+  const edits=Array.isArray(rs?.edits)?rs.edits:[];
+  const segs=roundsCore.restoredSteps(w,edits);if(!segs.some(s=>s.t==='work'))return;
   const after=[];let acc=0;for(let i=segs.length-1;i>=0;i--){after[i]=acc;acc+=isFinite(segs[i].d)?segs[i].d:0}
-  R={w,segs,after,total:acc,i:0,quote,motiv,mode:w.mode,theme:w.theme||settings.theme,start:Date.now(),paused:false,pausedAt:0,beep:-1,last:{},cues:{},nextCombo:3,amrap:0,laps:[],act:0,runAt:Date.now(),pre:-1,reps:{},repMap:{}};rpUndo=[];
+  R={w,segs,edits,effort:new Map(rs?.effort||[]),activeAt:Date.now(),after,total:acc,i:0,quote,motiv,mode:w.mode,theme:w.theme||settings.theme,start:Date.now(),paused:false,pausedAt:0,beep:-1,last:{},cues:{},nextCombo:3,amrap:0,laps:[],act:0,runAt:Date.now(),pre:-1,reps:{},repMap:{}};rpUndo=[];
   if(rs){R.i=Math.min(Math.max(0,rs.i|0),segs.length-1);R.start=Date.now()-Math.max(0,+rs.el||0)*1000;R.amrap=rs.amrap|0;R.laps=Array.isArray(rs.laps)?rs.laps:[];R.paused=true;R.pausedAt=Date.now();R.act=Math.max(0,+rs.act||0);R.reps={...rs.reps};R.repMap={...rs.repMap}}
   const run=$('#run');run.dataset.th=R.theme;
+  resetControls();run.classList.toggle('flipped',!!settings.flip);run.dataset.focus=settings.focusStyle;
   run.classList.remove('focused');$('#focusMode').setAttribute('aria-pressed','false');
   if(R.theme==='clair')$('#run .lower').prepend($('#run .info'));
   else $('#run .hero').append($('#run .info'));
@@ -2160,7 +2456,7 @@ function start(w,opt={}){
     if(s0.t==='prep'){SND.prep();if(quote)say(quote,900,true);else if(s0.d>=5)sayL(1,s0.d>=8&&(w.mode==='int'||w.mode==='emom')?['Préparez-vous.',f.name]:'Préparez-vous.',700)}
     else cue(s0);
   }
-  wake(true);clearInterval(iv);iv=setInterval(tick,200);tick();snap();
+  wake(true);clearInterval(iv);iv=setInterval(()=>{if(R&&!R.paused&&!document.hidden)tick()},200);tick();snap();
 }
 function nextWork(i){
   for(let j=i+1;j<R.segs.length;j++)if(R.segs[j].t==='work')return R.segs[j];
@@ -2240,6 +2536,8 @@ function enter(quiet){
   $('#rLive').textContent=[phaseName(s),s.t==='work'?s.name:nw&&s.t!=='cool'?'À suivre : '+nw.name:'',isFinite(s.d)?fmtLong(s.d):''].filter(Boolean).join(', ');
   $('#rPips').innerHTML=pipsHtml(s);
   R.progress=$('#rPips .c');
+  R.phaseAt=Date.now();
+  R.lastRound=s.t==='work'&&!s.amrap&&!s.chrono&&s.workIndex===R.works&&R.works>1;
   markTimeline();paintEdge();repsUpd();requestAnimationFrame(()=>fitRun(true));
   if(!quiet)cue(s);
 }
@@ -2285,7 +2583,7 @@ function txt(sel,v){if(R.last[sel]!==v){R.last[sel]=v;$(sel).textContent=v}}
 function tick(){
   if(!R||R.done)return;
   let s=R.segs[R.i],el=elNow(),moved=0;
-  while(el>=s.d){R.start+=s.d*1000;R.i++;moved++;if(R.i>=R.segs.length){finish();return}s=R.segs[R.i];el=elNow()}
+  while(el>=s.d){trackEffort(s,s.d,true);R.start+=s.d*1000;R.i++;moved++;if(R.i>=R.segs.length){finish();return}s=R.segs[R.i];el=elNow()}
   if(moved)enter(el>1.5);
   const rem=s.d-el;
   /* 3-2-1 : chaque bip (ou chiffre dit) est programmé pour l'instant exact où l'écran passe à ce chiffre */
@@ -2294,12 +2592,13 @@ function tick(){
     const ns=R.segs[R.i+1];if(ns&&rem<.3&&R.pre!==R.i+1){R.pre=R.i+1;segSnd(ns,rem)}}
   if(!R.paused&&s.t==='work')coach(s,el,rem);
   draw(s,el,rem);
+  updateControls(s,el,rem);
   if(Date.now()-(R.snapAt||0)>2000)snap();
 }
 function draw(s,el,rem){
   const fin=isFinite(s.d),sec=fin?Math.max(0,Math.ceil(rem-1e-3)):Math.floor(el);
   const tv=fin&&s.d<60?String(sec):fmt(sec);
-  if(R.last['#rTime']!==tv){const e=$('#rTime'),cls=tv.length>5?'hh':tv.length>2?'mm':'';const resize=e.className!==cls||e.textContent.length!==tv.length;e.className=cls;txt('#rTime',tv);if(resize)fitTime()}
+  if(R.last['#rTime']!==tv){const e=$('#rTime'),cls=tv.length>5?'hh':tv.length>2?'mm':'';const resize=e.className!==cls||e.textContent.length!==tv.length;e.className=cls;txt('#rTime',tv);if(resize)fitTime();animateDigit(e,fin&&sec<=3&&sec>0)}
   txt('#rPhase',R.paused?'En pause':phaseLabel(s));
   const f=fin?Math.min(1,Math.max(0,rem)/s.d):(el%60)/60;
   if(R.progress)R.progress.style.setProperty('--progress',((1-f)*100)+'%');
@@ -2339,13 +2638,25 @@ new MutationObserver(requestFit).observe($('#rSp'),{attributes:true,attributeFil
 function setPaused(p){
   if(!R||R.done||R.paused===p)return;
   if(p){R.pausedAt=Date.now();R.act+=(Date.now()-R.runAt)/1000;hush()}else{R.start+=Date.now()-R.pausedAt;R.runAt=Date.now();unlockAudio()}
-  R.paused=p;$('#run').classList.toggle('paused',p);playIcon();tick();snap();
+  R.activeAt=Date.now();R.paused=p;$('#run').classList.toggle('paused',p);playIcon();tick();snap();
 }
 function playIcon(){const p=!R||R.paused;$('#rPlay').innerHTML=p?I.play:I.pause;$('#rPlay').setAttribute('aria-label',p?'Reprendre':'Pause');
   $('#rpP').innerHTML=$('#rPlay').innerHTML;$('#rpP').setAttribute('aria-label',p?'Reprendre':'Pause');$('#rpK').innerHTML=$('#rSkip').innerHTML;$('#rpK').setAttribute('aria-label',$('#rSkip').getAttribute('aria-label'))}
-function jump(i){R.pre=-1;R.i=i;R.start=now();enter(R.paused);tick();snap()}
+function trackEffort(step,seconds,completed=false){
+  if(step?.t!=='work'||step.chrono||step.amrap||seconds<=0)return;
+  const entry=R.effort.get(step.name)||{t:0,n:0};
+  entry.t+=Math.min(step.d,seconds);
+  if(completed)entry.n++;
+  R.effort.set(step.name,entry);
+}
+function completedRounds(){
+  let count=0;
+  R.effort.forEach(x=>count+=x.n);
+  return count;
+}
+function jump(i){if(!R||R.done||!R.segs[i])return;trackEffort(R.segs[R.i],elNow());hush();R.pre=-1;R.i=i;R.start=now();enter(R.paused);tick();snap()}
 /* reprise après fermeture de l'app : position enregistrée toutes les 2 s */
-function snap(){if(!R||R.done)return;R.snapAt=Date.now();store.set('resume',{w:R.w,motiv:R.motiv,i:R.i,el:Math.max(0,elNow()),amrap:R.amrap,laps:R.laps,act:actNow(),reps:R.reps,repMap:R.repMap,at:Date.now()})}
+function snap(){if(!R||R.done)return;R.snapAt=Date.now();store.set('resume',{w:R.w,edits:R.edits,effort:[...R.effort],motiv:R.motiv,i:R.i,el:Math.max(0,elNow()),amrap:R.amrap,laps:R.laps,act:actNow(),reps:R.reps,repMap:R.repMap,at:Date.now()})}
 /* temps réellement passé en séance (hors pauses) : « Suivant » ne le gonfle pas */
 const actNow=()=>R.act+(R.paused||R.done?0:(Date.now()-R.runAt)/1000);
 function elapsedDone(){
@@ -2353,9 +2664,9 @@ function elapsedDone(){
   if(R.mode==='chrono')return s.chrono?elNow():0;
   return R.total-(Math.max(0,s.d-elNow())+R.after[R.i]);
 }
-function record(done,dur,upTo=done?R.segs.length:R.i,nr){
-  const H=store.get('history',[]),works=R.segs.slice(0,upTo).filter(x=>x.t==='work'&&!x.chrono).length;
-  const en={t:Date.now(),id:R.w.id,name:R.w.name,mode:R.mode,dur:Math.round(dur),rounds:R.mode==='amrap'?R.amrap:R.mode==='chrono'?R.laps.length:nr??works,done};
+function record(done,dur){
+  const H=store.get('history',[]);
+  const en={t:Date.now(),id:R.w.id,name:R.w.name,mode:R.mode,dur:Math.round(dur),rounds:R.mode==='amrap'?R.amrap:R.mode==='chrono'?R.laps.length:completedRounds(),done};
   if(Object.keys(R.reps).length)en.reps={...R.reps};
   en.session=R.w;H.unshift(en);
   // Conserver les programmes complets des vingt résultats visibles.
@@ -2367,12 +2678,15 @@ function record(done,dur,upTo=done?R.segs.length:R.i,nr){
   R.recT=en.t;
 }
 function finish(){
+  trackEffort(R.segs[R.i],elNow());
   const dur=Math.round(actNow());R.act=dur;
-  R.done=true;clearInterval(iv);wake(false);store.set('resume',null);paintEdge();
+  R.done=true;resetControls();clearInterval(iv);wake(false);store.set('resume',null);paintEdge();
   /* comptée comme terminée seulement si au moins 80 % du temps prévu a été réellement fait (le chrono libre compte toujours) */
   const ok=R.mode==='chrono'||dur>=R.total*.8;
-  const works0=R.segs.filter(x=>x.t==='work'&&!x.chrono).length;const before=stats().week;if(ok)record(true,dur);else if(dur>=60)record(false,dur,0,Math.round(works0*dur/R.total));const goal=settings.weekGoal,hit=ok&&before<goal&&before+1>=goal;
-  const works=R.segs.filter(x=>x.t==='work').length;
+  const before=stats().week;
+  if(ok||dur>=60)record(ok,dur);
+  const goal=settings.weekGoal,hit=ok&&before<goal&&before+1>=goal;
+  const works=completedRounds();
   SND.done();renderDoneReps();if($('#rp').classList.contains('on'))openReps();
   const previous=store.get('history',[]).filter(h=>h.done&&h.t!==R.recT);
   const recordTime=previous.length&&previous.every(h=>h.dur<dur);
@@ -2388,7 +2702,7 @@ function finish(){
   if(lvl()>=2){
     if(R.mode==='amrap'){if(R.amrap>0&&R.amrap<=120)p.push('Tu as fait',String(R.amrap),'tours.')}
     else if(R.mode==='chrono'){const m=Math.floor(dur/60);if(m<=120)p.push('Temps total :',String(m),'minutes et',String(dur%60),'secondes.')}
-    else{const m=Math.round(dur/60);if(works<=120&&m>=1&&m<=120)p.push('Tu as enchaîné',String(works),'rounds en',String(m),'minutes.')}
+    else{const m=Math.round(dur/60);if(works>0&&works<=120&&m>=1&&m<=120)p.push('Tu as enchaîné',String(works),'rounds en',String(m),'minutes.')}
     if(hit)p.push('Objectif de la semaine atteint !');
   }
   if(lvl()>=1)say(p,2000);
@@ -2397,16 +2711,15 @@ function finish(){
     :`${R.w.name} · ${pl(works,'round')} · ${fmtLong(dur)}`;
   $('#rDoneSub').textContent=(recordTime?'Votre plus longue séance · ':'')+`Cette semaine : ${before+1} / ${goal} séances${hit?' · objectif atteint !':''}`;
   /* bilan : temps d'effort et détail par exercice */
-  const ws=R.segs.filter(x=>x.t==='work'&&isFinite(x.d)&&!x.amrap),eff=ws.reduce((a,x)=>a+x.d,0),by=new Map();
-  ws.forEach(x=>{const v=by.get(x.name)||{n:0,t:0};v.n++;v.t+=x.d;by.set(x.name,v)});
-  const rows=[...by].slice(0,8).map(([k,v])=>`<li><span>${esc(k)}</span><em>${v.n} × ${esc(fmtS(v.t/v.n))}</em></li>`).join('');
+  const by=R.effort,eff=Math.round([...by.values()].reduce((sum,x)=>sum+x.t,0));
+  const rows=[...by].slice(0,8).map(([k,v])=>`<li><span>${esc(k)}</span><em>${esc(fmtLong(v.t))}</em></li>`).join('');
   $('#rDoneEx').innerHTML=eff?`<p>Effort : <strong>${esc(fmtLong(eff))}</strong> sur ${esc(fmtLong(dur))}</p>${by.size>1||R.mode==='emom'?`<ul>${rows}${by.size>8?`<li><span>… et ${by.size-8} autres</span></li>`:''}</ul>`:''}`:'';
   R.shareTxt=`J'ai terminé « ${R.w.name} » avec Rounds : ${$('#rDoneTxt').textContent.split(' · ').slice(1).join(' · ')}.`;
   $('#rDone').classList.add('on');
 }
 function stopRun(){
   if(R&&!R.done){const d=actNow();if(d>=60)record(false,d)}
-  clearInterval(iv);wake(false);hush();R=null;closeReps();rpUndo=[];paintEdge();store.set('resume',null);$('#run').classList.remove('paused','cmb');show('home');
+  resetControls();clearInterval(iv);wake(false);hush();R=null;closeReps();rpUndo=[];paintEdge();store.set('resume',null);$('#run').classList.remove('paused','cmb');show('home');
 }
 function lap(){const el=elNow();R.laps.push(el);SND.tick();txt('#rRound',`Tour ${R.laps.length}`);txt('#rNext',lapTxt());snap()}
 $('#rPlay').addEventListener('click',()=>setPaused(!R.paused));
@@ -2417,22 +2730,19 @@ $('#rMinus').addEventListener('click',()=>{if(!R||R.done)return;R.amrap=Math.max
 $('#rClose').addEventListener('click',()=>{if(!R)return show('home');if(R.done)return stopRun();closeReps();R.wasRunning=!R.paused;setPaused(true);if(R.done)return;$('#stopInfo').textContent=actNow()>=60?'Cette séance sera enregistrée comme interrompue, hors objectif.':'Avant une minute, la séance ne figure pas dans l’historique.';$('#rSheet').classList.add('on')});
 $('#rResume').addEventListener('click',()=>{$('#rSheet').classList.remove('on');if(R.wasRunning)setPaused(false)});
 $('#rStop').addEventListener('click',stopRun);
-/* repos prolongé : le décompte en cours gagne 10 s (le temps réel compté ne change pas) */
-$('#rAdd').addEventListener('click',()=>{if(!R||R.done)return;const s=R.segs[R.i];if(s.t==='work')return;R.start+=10000;R.last={};SND.tick();tick();snap()});
+$('#rAdd').addEventListener('click',()=>adjustTime(10));
 $('#rAgain').addEventListener('click',()=>start(R.w));
 $('#rEnd').addEventListener('click',stopRun);
 $('#rFeel').addEventListener('click',e=>{const b=e.target.closest('[data-f]');if(!b||!R||!R.recT)return;const H=store.get('history',[]),h=H.find(x=>x.t===R.recT);if(h){h.feel=+b.dataset.f;store.set('history',H)}$$('#rFeel button').forEach(x=>x.classList.toggle('on',x===b))});
 $('#rShare').addEventListener('click',()=>{if(!R)return;const url=location.origin+location.pathname,text=(R.shareTxt||'')+(repsTxt(R.reps)?' Répétitions : '+repsTxt(R.reps)+'.':'');if(navigator.share)navigator.share({title:'Rounds',text,url}).catch(()=>{});else copyText(text+'\n'+url,'Bilan copié')});
-/* toucher n'importe où (hors boutons) pour mettre en pause */
-$('#run').addEventListener('click',e=>{/* composedPath : le chemin d'origine du toucher, même si l'icône du bouton a été redessinée entre-temps */
-if($('#run').classList.contains('focused')&&!e.target.closest('button,.ovl,.rsp'))return $('#focusMode').click();
-if(!settings.tapPause||!R||R.done||e.composedPath().some(n=>n.matches&&n.matches('button,.ovl,.rsp')))return;setPaused(!R.paused)});
 document.addEventListener('visibilitychange',()=>{
-  if(document.visibilityState==='visible'){mixMode();if(R&&!R.done&&!R.paused&&R.hidAt&&Date.now()-R.hidAt>5000)runNotice('Sons interrompus · gardez l’écran allumé');if(R)R.hidAt=0;try{AC&&AC.state!=='running'&&AC.resume()}catch(e){}try{REG&&REG.update()}catch(e){}
+  if(document.visibilityState==='visible'){mixMode();if(R&&!R.done&&!R.paused&&R.hidAt&&Date.now()-R.hidAt>5000)runNotice('Sons interrompus · gardez l’écran allumé');if(R){R.hidAt=0;R.activeAt=Date.now()}try{AC&&AC.state!=='running'&&AC.resume()}catch(e){}try{REG&&REG.update()}catch(e){}
     if(R&&!R.done){tick();if(!R.paused)wake(true)}}
-  else if(R&&!R.done){R.hidAt=Date.now();snap()}
+  else if(R&&!R.done){cancelInput();R.hidAt=Date.now();snap()}
 });
-document.addEventListener('keydown',e=>{if(!R||R.done||activePanel||e.defaultPrevented||/INPUT|TEXTAREA|SELECT/.test(e.target.tagName)||e.code==='Space'&&e.target.closest('button'))return;if(e.code==='Space'){e.preventDefault();setPaused(!R.paused)}else if(e.key==='ArrowRight')$('#rSkip').click();else if(e.key==='ArrowLeft')$('#rPrev').click()});
+window.addEventListener('pagehide',()=>{if(R&&!R.done){cancelInput();snap()}});
+window.addEventListener('pageshow',e=>{if(e.persisted&&R&&!R.done){tick();requestFit()}});
+document.addEventListener('keydown',e=>{if(!R||R.done||R.locked||activePanel||e.defaultPrevented||/INPUT|TEXTAREA|SELECT/.test(e.target.tagName)||e.code==='Space'&&e.target.closest('button'))return;if(e.code==='Space'){e.preventDefault();setPaused(!R.paused)}else if(e.key==='ArrowRight')$('#rSkip').click();else if(e.key==='ArrowLeft')$('#rPrev').click()});
 
 /* --- mises à jour de l'app --- */
 let REG=null,wantReload=false;
