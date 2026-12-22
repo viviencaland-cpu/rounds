@@ -250,10 +250,25 @@ const groups=[
 ['Sol','Fessiers','Tapis','Pont fessier|Poussez sur les talons;Pont à une jambe|Gardez le bassin horizontal;Bird dog|Allongez les membres opposés;Abduction de hanche|Gardez le pied dans l’axe;Coquillage|Gardez les pieds joints;Donkey kicks|Poussez le talon vers le haut;Fire hydrant|Gardez le tronc immobile;Superman|Soulevez légèrement les membres;Chat et vache|Alternez dos rond et extension douce;Posture de l’enfant|Relâchez les épaules'],
 ['Matériel','Corps entier','Barre','Tractions|Abaissez les épaules;Tractions supination|Paumes vers le visage;Suspension active|Éloignez les épaules des oreilles;Relevés de genoux suspendu|Évitez le balancement;Dips|Contrôlez la descente;Pompes inclinées|Utilisez un support stable;Step-up|Posez tout le pied sur le banc;Corde à sauter|Tournez les poignets;Sac de frappe|Gardez les poignets alignés;Tirage élastique|Rapprochez les omoplates']
 ];
+const thai=[
+  ['Low kick','Revenez en garde après chaque frappe basse'],
+  ['Middle kick','Pivotez sur le pied d’appui'],
+  ['High kick','Gardez une hauteur confortable'],
+  ['Teep','Montez le genou puis poussez avec le pied'],
+  ['Switch kick','Changez vos appuis avant la frappe'],
+  ['Coups de genou','Alternez genou gauche et genou droit'],
+  ['Genou circulaire','Accompagnez le mouvement avec la hanche'],
+  ['Coups de coude','Gardez la main opposée en garde'],
+  ['Coude remontant','Remontez le coude près du corps'],
+  ['Coude horizontal','Tournez les épaules'],
+  ['Blocage tibia','Levez le genou en gardant votre équilibre'],
+  ['Shadow muay-thaï','Enchaînez poings, pieds, genoux et coudes']
+];
 const base=groups.flatMap(([group,muscle,gear,text])=>text.split(';').map(line=>{
   const [name,note]=line.split('|');
   return {name,note,group,seconds:30,reps:0,voice:'',muscle:/rowing|traction|suspension|oiseau|tirage|superman/i.test(name)?'Dos':/pike|militaire|élévation/i.test(name)?'Épaules':/dips/i.test(name)?'Bras':/step-up|squat/i.test(name)?'Jambes':muscle,gear:({'Dips':'Banc','Pompes inclinées':'Banc','Step-up':'Banc','Corde à sauter':'Corde','Sac de frappe':'Sac de frappe','Tirage élastique':'Élastique'})[name]||gear};
 }));
+thai.forEach(([name,note],i)=>base.push({name,note,group:'Boxe',gear:'Sans matériel',muscle:i===11?'Corps entier':i>=7&&i<=9?'Bras':'Jambes',seconds:30,reps:0,voice:'',thai:true}));
 const library=()=>[...cfg.exercise,...base.filter(b=>!cfg.exercise.some(x=>x.name===b.name))];
 const pickItem=x=>({name:x.name,note:x.note||'',voice:x.voice||'',seconds:+x.seconds||30,reps:+x.reps||0});
 let chooseExercise=null;
@@ -264,7 +279,7 @@ function catalog(cb=null){
     <select class="spin" id="groupSelect"><option value="">Tous les groupes</option>${opts([...new Set(data.map(x=>x.group))])}</select><div id="exerciseResults"></div>`);
   const update=()=>{
     const query=vnorm($('#exerciseQuery').value),group=$('#groupSelect').value;
-    $('#exerciseResults').innerHTML=data.map((x,i)=>group&&x.group!==group||!vnorm([x.name,x.group,x.gear,x.muscle].join(' ')).includes(query)?'':`<div class="srow moveRow"><button class="srow" data-detail="${i}">${figure(x)}<span>${esc(x.name)}<small>${esc(x.muscle)} · ${esc(x.gear)}</small></span></button>${cb?`<button class="roundBtn" data-use="${i}" aria-label="Ajouter ${esc(x.name)}">+</button>`:''}</div>`).join('')||'<p class="hint">Aucun exercice. Utilisez Créer pour ajouter le vôtre.</p>';
+    $('#exerciseResults').innerHTML=data.map((x,i)=>group&&x.group!==group||!vnorm([x.name,x.group,x.gear,x.muscle,x.thai?'muay thai muay-thaï '+(/genou/i.test(x.name)?'genoux':''):''].join(' ')).includes(query)?'':`<div class="srow moveRow"><button class="srow" data-detail="${i}">${figure(x)}<span>${esc(x.name)}<small>${esc(x.muscle)} · ${esc(x.gear)}</small></span></button>${cb?`<button class="roundBtn" data-use="${i}" aria-label="Ajouter ${esc(x.name)}">+</button>`:''}</div>`).join('')||'<p class="hint">Aucun exercice. Utilisez Créer pour ajouter le vôtre.</p>';
   };
   $('#exerciseQuery').oninput=$('#groupSelect').onchange=update;update();
   $('#exerciseResults').onclick=e=>{
@@ -274,7 +289,7 @@ function catalog(cb=null){
 }
 function figure(x){
   const n=groups.findIndex(g=>g[0]===x.group);
-  const pose=['M14 20L5 29L15 32M15 20L24 25H39M15 20L19 36L8 49M19 36L32 46','M16 20L4 30M16 20L30 27L37 18M16 20L22 34L38 32L40 44M22 34L9 48','M15 26L14 44H20M15 26L39 39H47','M17 20H39M17 20L10 34H30L26 48H34','M16 28L12 42H23M16 28L42 42H49','M14 21L5 27L2 17M14 21L26 28L31 16M14 21V36L6 48M14 36L24 48','M15 21L29 21L36 16M15 21L9 34L29 38V48M33 16a5 5 0 1 1 10 0a5 5 0 1 1 -10 0','M14 21L4 10M14 21L32 7M14 21L20 34L8 48M20 34L37 46','M15 28L29 34L41 20L47 42M15 28L8 42','M14 24L3 6M14 24L28 6M2 5H34M14 24L14 39L25 48'][n];
+  const pose=x.thai&&x.muscle==='Jambes'?'M14 20L6 30L12 24M14 20L24 25L27 15M14 20L21 34L14 49M21 34L34 23L48 21':['M14 20L5 29L15 32M15 20L24 25H39M15 20L19 36L8 49M19 36L32 46','M16 20L4 30M16 20L30 27L37 18M16 20L22 34L38 32L40 44M22 34L9 48','M15 26L14 44H20M15 26L39 39H47','M17 20H39M17 20L10 34H30L26 48H34','M16 28L12 42H23M16 28L42 42H49','M14 21L5 27L2 17M14 21L26 28L31 16M14 21V36L6 48M14 36L24 48','M15 21L29 21L36 16M15 21L9 34L29 38V48M33 16a5 5 0 1 1 10 0a5 5 0 1 1 -10 0','M14 21L4 10M14 21L32 7M14 21L20 34L8 48M20 34L37 46','M15 28L29 34L41 20L47 42M15 28L8 42','M14 24L3 6M14 24L28 6M2 5H34M14 24L14 39L25 48'][n];
   if(!pose)return glyph('rep');
   return `<svg class="figure" viewBox="0 0 52 54" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><circle cx="${[2,4,8].includes(n)?9:14}" cy="${[2,4,8].includes(n)?21:13}" r="4"/><path d="${pose}"/></svg>`;
 }

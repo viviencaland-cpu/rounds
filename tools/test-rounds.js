@@ -30,6 +30,9 @@ async function test(){
       const size=await p.evaluate(()=>[innerWidth,document.documentElement.scrollWidth]);
       assert.equal(size[0],size[1],name+' déborde '+size);
     }
+    await p.click('#quickReps');await p.click('[data-rp="10"]');await p.click('#rpZero');
+    assert.equal(await p.textContent('#rpC'),'0');await p.click('#rpU');
+    assert.equal(await p.textContent('#rpC'),'10');await p.click('#rpZero');await p.click('#rpX');
     await p.click('[data-do=custom]');await check('profiles');
     for(let i=0;i<4;i++)await p.click('[data-do=profile'+i+']');
     await p.click('[data-do=resetHome]');
@@ -37,7 +40,10 @@ async function test(){
     await p.click('button[data-tab=list]');
     await p.selectOption('#layout27','cards');await check('cards');
     await p.click('#home [data-do=catalog]');await check('catalog');
-    assert.equal(await p.locator('#exerciseResults [data-detail]').count(),100);
+    assert.equal(await p.locator('#exerciseResults [data-detail]').count(),112);
+    await p.selectOption('#groupSelect','Boxe');
+    await p.fill('#exerciseQuery','muay thai');
+    assert.equal(await p.locator('#exerciseResults [data-detail]').count(),12);
     await p.click('#gsP [data-close]');
     await p.click('.tab[data-tab=list] [data-do=week]');await check('week');
     await p.selectOption('[data-day="0"]','off');
@@ -73,7 +79,10 @@ async function test(){
     await p.click('#rPlay');
     await p.click('#rReps');await p.keyboard.press('ArrowRight');
     assert.equal(await p.evaluate(()=>R.i),0);
-    await p.click('#rpX');
+    await p.click('[data-rp="5"]');await p.click('#rpZero');
+    assert.equal(await p.textContent('#rpC'),'0');
+    await p.click('#rpU');assert.equal(await p.textContent('#rpC'),'5');
+    await p.click('#rpZero');await p.click('#rpX');
     await p.setViewportSize({width:667,height:375});
     await check('land');
     await p.click('#rClose');

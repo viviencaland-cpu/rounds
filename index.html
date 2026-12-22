@@ -686,7 +686,11 @@ body.home .tabbar{display:grid}
 .rpb button{height:68px;border-radius:18px;background:var(--goBg);color:var(--goInk);font-weight:800;font-size:24px;font-variant-numeric:tabular-nums}
 .rpb button:active,.rpu button:not(:disabled):active{transform:scale(.95)}
 .rpu{display:flex;gap:8px}
-#rpM{flex:0 0 22%}
+#rpM,#rpZero{flex:0 0 44px}
+#rpZero{color:var(--link)}
+.rp.solo #rpZero{flex-basis:100px}
+.rp.solo #rpZero::before{content:"Remise à "}
+.rpu{gap:5px}
 #rpU{flex:1;min-width:0;padding:0 10px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 /* pause et suivant / terminer : le panneau cache ceux de l'écran de séance */
 .rpu .k{flex:0 0 52px;display:grid;place-items:center}
@@ -956,7 +960,7 @@ summary{cursor:pointer;padding:12px 0;font-weight:700}
   <div class="rpc" id="rpL" role="group" aria-label="Exercice compté"></div>
   <form class="rpn" id="rpNew" hidden><input id="rpI" maxlength="30" placeholder="Nom de l'exercice" aria-label="Nom de l'exercice" autocomplete="off" enterkeyhint="done"><button>OK</button></form>
   <div class="rpb" role="group" aria-label="Ajouter des répétitions"><button data-rp="1">+1</button><button data-rp="3">+3</button><button data-rp="5">+5</button><button data-rp="10">+10</button></div>
-  <div class="rpu"><button data-rp="-1" id="rpM" aria-label="Retirer une répétition">−1</button><button id="rpU"></button><button class="k" id="rpP"></button><button class="k" id="rpK"></button></div>
+  <div class="rpu"><button data-rp="-1" id="rpM" aria-label="Retirer une répétition">−1</button><button id="rpZero" aria-label="Remettre à zéro cet exercice">0</button><button id="rpU"></button><button class="k" id="rpP"></button><button class="k" id="rpK"></button></div>
 </div></div>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
@@ -1679,7 +1683,7 @@ new MutationObserver(syncPressed).observe(document.body,{subtree:true,childList:
 /* --- compteur de répétitions ---
    un seul journal par jour (rounds.reps : {jour:{exercice:total}}), enregistré à chaque toucher ;
    pendant une séance, R.reps garde en plus le total de la séance, joint à l'historique */
-const REP_DEF=['Abdos','Pompes','Tractions'];
+const REP_DEF=['Abdos','Pompes','Tractions','Low kick','Middle kick','High kick','Coups de genou','Coups de coude','Teep'];
 const repAll=()=>{const d=store.get('reps',{});return d&&typeof d==='object'&&!Array.isArray(d)?d:{}};
 /* « 10 pompes » -> « Pompes » ; vide si le nom ne désigne pas un exercice */
 function repName(n){n=String(n||'').replace(/^\s*\d+\s*(x|×)?\s*/i,'').trim().slice(0,30);return /^(tabata|chrono libre|exercice( \d+)?|)$/i.test(n)?'':n[0].toUpperCase()+n.slice(1)}
@@ -1699,7 +1703,7 @@ function repsUpd(){
   if(!$('#rp').classList.contains('on'))return;
   const day=(repAll()[dayKey(Date.now())]||{})[rpCur]||0,c=R?R.reps[rpCur]||0:day,u=rpUndo[rpUndo.length-1];
   $('#rpN').textContent=rpCur;$('#rpC').textContent=c;$('#rpS').textContent=R?`Cette séance · aujourd'hui ${day}`:'Aujourd\'hui';
-  $('#rpM').disabled=!c;$('#rpU').disabled=!u;$('#rpU').textContent=u?`Annuler ${u.k>0?'+':'−'}${Math.abs(u.k)}${u.n===rpCur?'':' '+u.n}`:'Annuler';
+  $('#rpZero').disabled=$('#rpM').disabled=!c;$('#rpU').disabled=!u;$('#rpU').textContent=u?`Annuler ${u.k>0?'+':'−'}${Math.abs(u.k)}${u.n===rpCur?'':' '+u.n}`:'Annuler';
   const L=repUniq([...(R?R.w.exercises.map(e=>repName(e.name)):[]).filter(Boolean).map(repCanon),rpCur,...rpList]).slice(0,14),key=L.join('|');
   const box=$('#rpL');if(box.dataset.k!==key){box.dataset.k=key;box.innerHTML=L.map(n=>`<button data-rn="${esc(n)}">${esc(n)}</button>`).join('')+'<button data-rnew>+ Autre</button>'}
   box.querySelectorAll('[data-rn]').forEach(b=>{const on=b.dataset.rn===rpCur;b.classList.toggle('on',on);b.setAttribute('aria-pressed',on)});
@@ -1733,6 +1737,7 @@ $('#rp').addEventListener('click',e=>{
   if(b.dataset.rp)repAdd(+b.dataset.rp);
   else if(b.id==='rpP')$('#rPlay').click();
   else if(b.id==='rpK'){if(R&&(R.mode==='chrono'||R.i>=R.segs.length-1))closeReps();$('#rSkip').click()}
+  else if(b.id==='rpZero')repAdd(-Number($('#rpC').textContent));
   else if(b.id==='rpU'){const u=rpUndo.pop();if(u)repWrite(u.n,-u.k,u.day)}
   else if('rnew' in b.dataset){$('#rpNew').hidden=false;$('#rpI').value='';$('#rpI').focus()}
   else if(b.dataset.rn){$('#rpNew').hidden=true;repPick(b.dataset.rn)}
@@ -2024,7 +2029,7 @@ function openEditor(id){
   if(!w)draft.name='';
   renderEditor();show('edit');
 }
-const BOXY=/box|sac de frappe|frappe|shadow|pao|combat|kick|jab|uppercut|crochet/i;
+const BOXY=/box|sac de frappe|frappe|shadow|pao|combat|kick|muay|teep|coups? de (genou|coude)|jab|uppercut|crochet/i;
 let draftOrig='',lastEditorId='';
 const folded=new WeakSet();
 function renderEditor(){
