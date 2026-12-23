@@ -4,7 +4,7 @@ const styles={auto:'Selon le thème',classic:'Classique',circle:'Circulaire',min
 const style=t=>settings.clock29&&settings.clock29!=='auto'?settings.clock29:t==='ring'?'classic':'circle';
 const titles=['Chronomètre','Accessibilité','Sons et voix','Coach sportif','Musique','Objectifs','Sauvegarde et données','À propos'];
 const groups=[],defaults={clock29:'auto',gloves:false,focusStyle:'sport',focusDelay:0,flip:false,motion:true,haptic:true,tapPause:true,doubleTap:true,holdLock:true,swipeSteps:true,swipePlan:true,sound:true,volBell:100,clap:true,volVoice:100,tts:false,count:false,coach:'f',talk:'normal',motiv:true,wake:true,weekGoal:3};
-const reset=(keys)=>{for(const k of keys)settings[k]=defaults[k];saveS();applyVol();renderHome();toast('Préférences réinitialisées')};
+const reset=(keys)=>{for(const k of keys)settings[k]=defaults[k];if(keys.includes('coach')){Object.assign(settings,{pace:1,beat:2,exerciseVoice:true,comboVoice:true,encourage:true,nextVoice:true,repVoice:false,systemVoice:'',nativeOnly:false});}saveS();applyVol();renderHome();toast('Préférences réinitialisées')};
 tab.querySelector('.jump').hidden=true;
 $('#sStyle').textContent='Apparence';
 $('#themes').append($('[data-thp=nuit]'));

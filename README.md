@@ -10,6 +10,7 @@ C'est une app web : ouvrez le site dans Safari, puis Partager → « Sur l'écra
 - `training.js` regroupe le coach configurable, les séries, la progression, la génération locale et le bilan de la V28.4 (cache 29).
 - `studio.js` gère les outils V27 de bibliothèque, les profils d’accueil, les blocs, les 112 exercices et le planning hebdomadaire.
 - `sw.js` gère le cache hors ligne. Exécuter `node tools/build_sw.js` avant chaque publication.
+- V29.7 · Après `voix.py`, exécuter `python tools/coach297.py DOSSIER_MODELES` avec Piper et imageio-ffmpeg puis `node tools/build_sw.js 31`. Les quatre profils partagent deux timbres.
 - `voice/f`, `voice/h` : annonces vocales enregistrées (voix Piper « siwis » et « upmc/pierre »).
 - `fonts/` : polices Anton, Barlow, Inter et Archivo (licence SIL OFL, voir `fonts/LICENSES-OFL.txt`).
 - `tools/` contient aussi le générateur de voix et les tests.

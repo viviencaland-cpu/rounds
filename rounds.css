@@ -458,3 +458,11 @@ input,textarea,select{scroll-margin-block:90px}
 @media (max-width:370px){#run.gloves .runTools:before{font-size:12px}}
 @media(prefers-reduced-motion:reduce){*,*::after,*::before{animation:none!important;transition:none!important}}
 .still *{animation:none!important;transition:none!important}
+#voice297{padding:10px 0}
+#voice297 .presets297{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+#voice297 .sfield{margin:14px 0;font-size:14px}
+#voice297 #listen297{flex:1;background:var(--acc);color:var(--accInk);min-height:44px}
+#voice297 #cache297{width:100%;margin:12px 0}
+#voice297 .hint:empty{display:none}
+#voice297 select{max-width:100%}
+#voice297 .tg{min-height:50px}

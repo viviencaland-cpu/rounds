@@ -10,7 +10,7 @@ const server=http.createServer((req,res)=>{
     if(err)return res.writeHead(404).end();
     // Exposer l’état uniquement sur ce serveur de test.
     if(file==='index.html')buf=buf.toString().replace('playIcon();renderHome();checkHash();',
-      'Object.assign(window,{totalOf,quickW,settings,applyTheme,renderHome,setTab,finish,start,stopRun,store,setPaused});Object.defineProperty(window,"R",{get:()=>R});playIcon();renderHome();checkHash();');
+      'Object.assign(window,{say,hush,comboParts,pronounce,CLIP,vnorm,totalOf,quickW,settings,applyTheme,renderHome,setTab,finish,start,stopRun,store,setPaused});Object.defineProperty(window,"R",{get:()=>R});playIcon();renderHome();checkHash();');
     res.writeHead(200,{'Content-Type':file.endsWith('.css')?'text/css':types[file.split('.').pop()]||'application/octet-stream'}).end(buf);
   });
 });
@@ -31,6 +31,21 @@ async function test(){
       assert.equal(size[0],size[1],name+' déborde '+size);
     }
     await p.click('button[data-tab=set]');await check('settings29');
+    await p.click('#prefs29 details:nth-of-type(4) summary');
+    await p.waitForSelector('#voice297');
+    assert.deepEqual(await p.evaluate(()=>comboParts('Jab → cross, low kick droit !')),['Jab','cross','low kick droit']);
+    assert.equal(await p.evaluate(()=>pronounce('Jab, low kick droit')),'djab, lo kik droit');
+    assert.ok(await p.evaluate(()=>['Jab gauche','Low kick droit','Genou gauche','Coude droit','Teep','High kick'].every(x=>CLIP[vnorm(x)])));
+    for(const theme of ['ring','clair','nuit']){
+      await p.evaluate(t=>{settings.theme=t;applyTheme();renderHome()},theme);
+      await p.locator('#beat297').evaluate(e=>e.scrollIntoView({block:'center'}));await check('coach297-'+theme);
+    }
+    await p.click('[data-profile297="2"]');
+    await p.waitForFunction(()=>document.querySelector('#result297').textContent==='Extrait terminé',null,{timeout:15000});
+    assert.deepEqual(await p.evaluate(()=>[settings.pace,settings.beat,settings.coach]),[1.1,3,'h']);
+    await p.click('[data-profile297="1"]');await p.click('#stop297');
+    await p.evaluate(()=>{settings.theme='ring';applyTheme();renderHome()});
+    await p.click('#prefs29 details:nth-of-type(4) summary');
     await p.click('#prefs29 details:first-of-type summary');
     await p.selectOption('#clock29','circle');await check('preview29');
     for(const theme of ['ring','clair','nuit']){
@@ -285,6 +300,8 @@ async function test(){
     }
     await p.context().setOffline(true);await p.reload();
     await p.waitForSelector('#resBtn');
+    await p.evaluate(()=>caches.match('voice/f/'+CLIP['low kick droit']+'.mp3').then(r=>{if(!r?.ok)throw Error('Piste de combat absente du cache')}));
+
     assert.equal(await p.locator('.feature').evaluate(el=>getComputedStyle(el).height),'218px');
     await p.click('#resBtn');
     assert.deepEqual(await p.evaluate(()=>[R.total,R.paused,R.segs[1].R,R.w.exercises[0].rounds]),[280,true,9,8]);

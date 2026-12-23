@@ -37,7 +37,12 @@ self.addEventListener('install', e => {
   e.waitUntil(caches.open(V).then(c => c.addAll(CORE.map(u => new Request(u, {cache: 'reload'})))));
 });
 const tell = m => self.clients.matchAll({includeUncontrolled: true}).then(cs => cs.forEach(c => c.postMessage(m)));
-async function cacheVoice(v) {
+const loading=new Map();
+function cacheVoice(v){
+  if(!loading.has(v))loading.set(v,downloadVoice(v).finally(()=>loading.delete(v)));
+  return loading.get(v);
+}
+async function downloadVoice(v) {
   const list = VOICES[v] || [], c = await caches.open(VC);
   const have = new Set((await c.keys()).map(r => new URL(r.url).pathname));
   const todo = list.filter(u => !have.has(new URL(u, self.registration.scope).pathname));
