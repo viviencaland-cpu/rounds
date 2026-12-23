@@ -466,3 +466,46 @@ input,textarea,select{scroll-margin-block:90px}
 #voice297 .hint:empty{display:none}
 #voice297 select{max-width:100%}
 #voice297 .tg{min-height:50px}
+
+/* Rounds Coach */
+#rc{text-align:left;padding-bottom:10px;overflow-wrap:anywhere}
+#rc>.srow:first-child{margin:0 0 16px}
+#rc>.srow:first-child b{font:700 24px var(--fH);margin-right:auto}
+[data-th=ring] #rc>.srow:first-child b{font:400 29px var(--fT);text-transform:uppercase}
+#rc progress{width:100%;height:6px;accent-color:var(--link);margin-bottom:20px}
+#rc h3,.rcHero h3{font:700 22px var(--fH);margin:8px 0 16px}
+#rc .btn{width:100%;margin:7px 0;min-height:50px}
+#rc .srow .btn{flex:1}
+#rc .spin{font:500 16px/1.35 var(--fUI);box-sizing:border-box}
+#rc textarea.spin{padding:15px;min-height:100px;border-radius:17px}
+#rc .sfield{font-size:14px;margin:12px 0}
+#rc .lnk,#rc summary{display:block;color:var(--link);padding:14px 0;font-weight:650;cursor:pointer}
+#rc .shelf{margin:14px 0}
+#rc .sbtn,.rcHero .sbtn{border-radius:16px}
+.rcChoice,.rcSport{display:flex;align-items:center;gap:12px;padding:17px 14px;background:var(--sf2);width:100%;border-radius:18px;font:650 16px var(--fUI);color:var(--ink)}
+.rcChoice{text-align:left;margin:12px 0}
+.rcChoice span{flex:1}
+.rcChoice small{display:block;color:var(--mu);margin-top:5px;font:500 13px var(--fUI)}
+.rcChoice svg,.rcSport svg{color:var(--link);width:28px;height:28px;flex:none}
+.rcSport{flex-direction:column;justify-content:center;min-height:98px;padding:10px 4px;font-size:15px}
+.rcSport.chosen,.rcChoice:first-of-type{box-shadow:inset 0 0 0 1.5px var(--link)}
+.rcHero{background:var(--sf2);border-radius:20px;padding:18px;color:var(--ink);margin:8px 0}
+.rcHero small{font-weight:650;color:var(--link)}
+.rcHero h3{font-size:25px;margin:7px 0}
+.rcHero .strip{height:6px;margin:16px 0 2px}
+.rcLine{display:flex;gap:10px;align-items:center;min-height:46px;font-size:15px;padding:5px 0;border-top:1px solid var(--line)}
+.rcLine span{flex:1}.rcLine small,.rcLine.rest{color:var(--mu)}
+.rcLine strong{font-variant-numeric:tabular-nums}
+.rcLine.rest{padding:0 0 8px 24px;min-height:28px;border:0;font-size:13px}
+.rcLine.warm,.rcLine.cool{color:var(--link)}
+.rcLine .ib{background:var(--sf2);font-size:23px}
+#rcError{padding:12px;border:1px solid var(--bad);border-radius:14px;margin:10px 0}
+#rc .tg input{flex-shrink:0}
+#rc .filebtn input{max-width:100%}
+#rc .btn{font:700 17px var(--fUI);color:var(--accInk);background:var(--acc);border-radius:16px;padding:12px}
+#rc .btn.alt{background:var(--sf2);color:var(--ink)}
+#rc .rcLine .ib{min-width:42px}
+#rc summary:after{content:' ＋';float:right}
+#rc details[open] summary:after{content:' −'}
+#rc .rcHero h3{margin:8px 0}
+#rc .tg input:checked+i{background:var(--acc)}

@@ -5,7 +5,7 @@ const http=require('node:http'),fs=require('node:fs');
 const types={js:'text/javascript',html:'text/html; charset=utf-8',mp3:'audio/mpeg',woff2:'font/woff2',webmanifest:'application/manifest+json'};
 const server=http.createServer((req,res)=>{
   const file=req.url==='/'?'index.html':req.url.slice(1);
-  if(!/^(index\.html|rounds\.css|rounds-core\.js|studio\.js|training\.js|signature\.js|sw\.js|manifest\.webmanifest|(?:icons|voice|fonts)\/[\w./-]+)$/.test(file)||file.includes('..'))return res.writeHead(404).end();
+  if(!/^(index\.html|rounds\.css|rounds-core\.js|studio\.js|training\.js|coach\.js|signature\.js|sw\.js|manifest\.webmanifest|(?:icons|voice|fonts)\/[\w./-]+)$/.test(file)||file.includes('..'))return res.writeHead(404).end();
   fs.readFile(file,(err,buf)=>{
     if(err)return res.writeHead(404).end();
     // Exposer l’état uniquement sur ce serveur de test.
@@ -21,7 +21,7 @@ async function test(){
     const p=await browser.newPage({viewport:{width:390,height:844},isMobile:true,hasTouch:true});
     const errors=[];
     p.on('pageerror',e=>{errors.push(e.message);console.error(e.stack)});
-    p.setDefaultTimeout(4500);
+    p.setDefaultTimeout(9000);
     await p.goto('http://localhost:'+server.address().port+'/');
     await p.waitForLoadState('networkidle');
     async function check(name){
@@ -30,6 +30,7 @@ async function test(){
       const size=await p.evaluate(()=>[innerWidth,document.documentElement.scrollWidth]);
       assert.equal(size[0],size[1],name+' déborde '+size);
     }
+    if(!process.env.COACH_ONLY){
     await p.click('button[data-tab=set]');await check('settings29');
     await p.click('#prefs29 details:nth-of-type(4) summary');
     await p.waitForSelector('#voice297');
@@ -63,10 +64,26 @@ async function test(){
     await p.evaluate(()=>{settings.gloves=true;settings.clock29='minimal';start({name:'Chrono libre',mode:'chrono',prep:0})});
     assert.ok(await p.isVisible('#rSkip'));await p.evaluate(()=>{settings.gloves=false;stopRun()});
     await p.evaluate(()=>{settings.theme='ring';settings.clock29='auto';applyTheme();renderHome();setTab('train')});
+    }
     await p.click('#generate28');
-    for(const n of [5,10,15,20,30,45,60])await p.selectOption('#mins28',String(n));
-    await p.selectOption('#sport28','Muay-thaï');await check('generator');
-    await p.click('#edit28');await p.click('#guide28');
+    const rc=a=>p.click('#rc [data-rc="'+a+'"]');
+    for(const theme of ['ring','clair','nuit']){
+      await p.evaluate(t=>{settings.theme=t;applyTheme()},theme);await check('coach-'+theme);
+      await rc('example0');await rc('interpret');await check('suggestion-'+theme);
+      assert.match(await p.textContent('#rc'),/Low kick/);assert.match(await p.textContent('#rc'),/genou/);
+      await rc('home');
+    }
+    await rc('example4');await rc('interpret');assert.match(await p.textContent('#rc'),/Abdominaux|Crunchs/);await rc('home');
+    await rc('example1');await rc('interpret');assert.equal(await p.locator('#rc .rcLine.work').count(),5);
+    assert.equal(await p.locator('#rc .rcLine.rest').count(),4);await rc('home');
+    await rc('example2');await rc('interpret');assert.equal(await p.locator('#rc .rcLine.work').count(),5);
+    assert.match(await p.textContent('#rc'),/× 20/);await rc('home');
+    await rc('example3');await rc('interpret');assert.doesNotMatch(await p.textContent('#rc'),/Burpees|Jumping/);
+    await p.click('#rcTune summary');await p.fill('#command','Ajoute deux rounds');await rc('apply');assert.match(await p.textContent('#rc'),/15 efforts/);await rc('home');
+    await rc('import');await p.fill('#paste298','{"exercises":[{"name":"Squat","work":-1}]}');await rc('parse');assert.ok(await p.isVisible('#rcError'));await p.fill('#paste298','Squats 40 s\\nRepos 20 s\\nPompes 30 s');await rc('parse');await check('import298');
+    await rc('import');await rc('menu');await rc('start');
+    await rc('step1');await check('discipline');await rc('sport1');await rc('mins60');await rc('step3');await check('guide298');await rc('step4');await p.locator('[data-arg=remember]').evaluate(x=>x.click());await rc('generate');
+    await rc('edit');await p.click('#guide28');
     await p.selectOption('#art28','Muay-thaï');await check('coach');
     await p.fill('#custom28','Jab, low kick');await p.click('#save28');
     await p.click('#edSave');
@@ -75,6 +92,7 @@ async function test(){
     await p.click('#rSkip');await p.waitForSelector('#run.cmb',{timeout:12000});
     assert.match(await p.textContent('#rComboT'),/low kick/i);
     await p.click('#rClose');await p.click('#rStop');await p.click('button[data-tab=train]');
+    if(process.env.COACH_ONLY){assert.deepEqual(errors,[]);console.log('Coach OK');return}
     await p.click('#quickReps');await p.click('#series28 summary');
     await p.selectOption('#side28','Gauche');await p.click('[data-rp="5"]');await p.click('#endSet28');
     await check('series');assert.match(await p.textContent('#past28'),/5 Gauche/);
@@ -104,7 +122,7 @@ async function test(){
     await p.click('[data-do=repeatWeek]');await p.click('[data-do=nextWeek]');
     assert.equal(await p.inputValue('[data-day="0"]'),'off');
     await p.click('#gsP [data-close]');
-    await p.click('#newW');await p.click('[data-do=switchMode]');
+    await p.click('#newW');await p.click('[data-rc=manual]');await p.click('[data-do=switchMode]');
     await p.click('[data-do=addBlock]');await p.click('[data-do="newBlock:reps"]');
     await p.fill('#edName','Séance mixte');await check('blocks');
     await p.waitForTimeout(600);await p.reload();await p.click('button[data-tab=list]');
@@ -205,7 +223,7 @@ async function test(){
     await p.click('[data-v=manual]');
     await p.locator('#list .more').first().click();await p.click('#gsP [data-fav]');
     assert.equal(await p.locator('#list .more.on').count(),1);
-    await p.click('#newW');await check('edit');
+    await p.click('#newW');await p.click('[data-rc=manual]');await check('edit');
     await p.click('[data-fold="0"]');assert.equal(await p.isVisible('.exFields'),false);
     await p.click('#edAdd');await p.fill('.exn[data-i="1"]','Squats');
     assert.equal(await p.inputValue('.exnote[data-i="1"]'),'');

@@ -31,6 +31,7 @@ function sequence(r){
  const c=r.w.guide,opts=c.options||[],n=r.calls||0;r.calls=n+1;
  const step=opts[0]?Math.max(Math.floor(n/4),(r.segs[r.i]?.r||1)-1):0,level=Math.min(3,Math.max(0,levels.indexOf(c.level))+step);
  const lines=String(c.custom||'').split('\n').map(x=>x.trim()).filter(Boolean);
+ if(c.byRound)return {text:r.segs[r.i].name,delay:c.rate||8};
  const defense=opts[1]&&n%2===1;
  let words=[];
  if(defense)words=[choose(['Esquive','Blocage','Pas de retrait','Décale-toi'])];
@@ -45,35 +46,6 @@ function sequence(r){
  return {text:words.join(', '),delay:Math.max(4,(+c.rate||8)-Math.min(step,3))};
 }
 $('.bottomTools').insertAdjacentHTML('afterbegin',button('generate28','Générer une séance'));
-$('#generate28').onclick=()=>{
- panel('Créer sur mesure','<div class="sgrid">'+select('sport28','Discipline',['Boxe','Muay-thaï','HIIT','Musculation','Cardio'])+select('mins28','Minutes',[5,10,15,20,30,45,60],15)+select('skill28','Niveau',levels.slice(0,3))+select('power28','Intensité',['Douce','Modérée','Soutenue','Intense'],'Modérée')+select('gear28','Matériel',['Sans matériel','Sac de frappe','Haltères','Corde','Kettlebell','Tapis','Barre','Banc','Élastique'])+select('zone28','Zone',['Corps entier','Haut du corps','Bas du corps','Abdominaux'])+'</div><div id="proposal28"></div><div class="srow">'+button('again28','Régénérer')+button('edit28','Modifier et enregistrer')+'</div>');
- let plan;
- function generate(){
- const sport=$('#sport28').value,mins=+$('#mins28').value,gear=$('#gear28').value,zone=$('#zone28').value,intensity=$('#power28').value,level=$('#skill28').selectedIndex;
- const box=['Boxe','Muay-thaï'].includes(sport);
- const pool=studio.library().filter(x=>{
- if(x.gear!=='Sans matériel'&&x.gear!==gear)return false;
- if(zone==='Haut du corps'&&!['Bras','Pectoraux','Dos','Épaules'].includes(x.muscle))return false;
- if(zone==='Bas du corps'&&!['Fessiers','Jambes'].includes(x.muscle))return false;
- if(zone==='Abdominaux'&&x.muscle!=='Abdominaux')return false;
- if(box)return (x.group==='Boxe'&&(!x.thai||sport!=='Boxe'))||x.name==='Sac de frappe';
- if(sport==='Musculation')return !['Mobilité','Boxe','Cardio'].includes(x.group);
- return x.group==='Cardio'||(sport==='HIIT'&&['Jambes','Haut du corps','Abdominaux'].includes(x.group))||x.name==='Corde à sauter';
- });
- const equipped=pool.filter(x=>x.gear===gear);
- if(!pool.length||(!equipped.length&&gear!=='Sans matériel'&&!(box&&gear==='Sac de frappe'))){
- plan=null;$('#edit28').disabled=true;$('#proposal28').textContent='Aucun mouvement compatible. Essayez Corps entier ou Sans matériel.';return}
- const rest=35-$('#power28').selectedIndex*5-level*5,work=60-rest,rounds=mins-(mins>=15?4:2);
- const items=[],unique=[...pool];for(let i=0;i<Math.min(6,rounds,pool.length);i++){
- const x=choose(i===0&&equipped.length?equipped:unique);unique.splice(unique.indexOf(x),1);items.push({name:x.name,note:x.note,seconds:work})}
- const warm=(mins-rounds)*30;
- plan=fix({name:sport+' · '+mins+' min',category:sport,gear,intensity,mode:'mix',prep:0,blocks:[{type:'warm',seconds:warm,name:'Échauffement'},{type:'tabata',seconds:work,times:rounds,rest,items},{type:'cool',seconds:warm+rest,name:'Retour au calme'}]});
- $('#edit28').disabled=false;
- $('#proposal28').innerHTML='<h3>'+esc(plan.name)+'</h3><p class="hint">Échauffement '+fmtLong(warm)+' · '+rounds+' × '+work+' s / '+rest+' s · Retour au calme '+fmtLong(warm+rest)+'</p><ol>'+items.map(x=>'<li>'+esc(x.name)+'</li>').join('')+'</ol>';
- }
- $('#gsP .sgrid').onchange=generate;$('#again28').onclick=generate;$('#edit28').onclick=()=>{if(plan){closeSheet();editNew(plan)}};generate();
-};
-
 const prefs=()=>studio.data().series||= {};
 const seriesBox=document.createElement('details');seriesBox.id='series28';
 $('#rp .pn').append(seriesBox);

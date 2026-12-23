@@ -33,6 +33,8 @@ function restore(o){
   const d=defaults();
   cfg={...d};
   if(o&&typeof o==='object'){
+    cfg.suggest298=!!o.suggest298;
+    if(o.preferences298&&typeof o.preferences298==='object')cfg.preferences298={...o.preferences298};
     if(o.series&&typeof o.series==="object")cfg.series=o.series;
     cfg.repGoal=num(o.repGoal||100);
     for(const k of ['layout','sort','main'])if(typeof o[k]==='string')cfg[k]=o[k];
@@ -157,7 +159,7 @@ function agenda(){
   $$('[data-day]').forEach(el=>el.onchange=()=>{cfg.plan[dayKey(ds[+el.dataset.day])]=el.value;persist();renderHome();agenda()});
 }
 const labels={week:'Calendrier',main:'Carte principale',keys:'Raccourcis',fav:'Mes favoris',reps:'Répétitions du jour',music:'Musique',today:'Séance du jour',goal:'Objectif hebdomadaire',records:'Records personnels',numbers:'Statistiques rapides'};
-const keys={generator:'Générer',tabata:'Tabata',chrono:'Chrono',reps:'Répétitions',new:'Créer',random:'Au hasard',emom:'EMOM',amrap:'AMRAP',rest:'Récupération',week:'Planning'};
+const keys={generator:'Coach',tabata:'Tabata',chrono:'Chrono',reps:'Répétitions',new:'Créer',random:'Au hasard',emom:'EMOM',amrap:'AMRAP',rest:'Récupération',week:'Planning'};
 const icons={generator:'cycle',tabata:'bolt',chrono:'timer',reps:'rep',new:'plus',random:'cycle',emom:'cycle',amrap:'timer',rest:'timer',week:'list'};
 const train=$('[data-tab=train].tab'),modules={};
 function moduleBox(k,nodes=[]){
