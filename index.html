@@ -1680,7 +1680,7 @@ document.addEventListener('click',e=>{
 /* numéro de version : celui du cache hors ligne, sinon lu dans sw.js */
 (async()=>{let v=0;try{v=Math.max(0,...(await caches.keys()).map(x=>+((x.match(/^rounds-v(\d+)$/)||[])[1]||0)))}catch(e){}
   if(!v)try{v=+((await (await fetch('sw.js',{cache:'no-store'})).text()).match(/rounds-v(\d+)/)||[])[1]||0}catch(e){}
-  $('#appV').textContent=v===32?'Version 29.8.8':v?'Version '+v:''})();
+  $('#appV').textContent=v===33?'Version 30.0':v?'Version '+v:''})();
 function bkDone(){store.set('lastBackup',Date.now());renderBkDate();renderBanners()}
 function renderBkDate(){const t=store.get('lastBackup',0);$('#bkDate').textContent=t?`Dernière sauvegarde : ${new Date(t).toLocaleDateString('fr-FR',{day:'numeric',month:'long',year:'numeric'})}.`:'Aucune sauvegarde pour le moment.'}
 /* VoiceOver : chaque bouton de choix annonce s'il est sélectionné */

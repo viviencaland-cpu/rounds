@@ -28,7 +28,7 @@ function begin(){
 }
 const examples=['30 min de muay-thaï au sac avec low kicks et genoux','5 rounds de 3 min avec 1 min de repos','100 pompes en plusieurs séries','20 min de cardio sans saut','10 min d’abdos','15 min de HIIT sans matériel'];
 function landing(){
- show('Rounds Coach',`<h3>Quelle séance veux-tu faire ?</h3><textarea class="spin" id="wish" rows="3" maxlength="600" placeholder="Ex. 20 minutes de boxe au sac">${esc(text)}</textarea><div class="shelf">${examples.map((x,i)=>btn('example'+i,['Muay-thaï','5 rounds','100 pompes','Sans saut','Abdos','HIIT'][i])).join('')}</div>${btn('interpret','Créer ma séance','btn')}${btn('step1','Me laisser guider →','btn alt')}<p class="hint">Analyse locale par mots-clés. Vérifie les choix avant de démarrer.</p>${btn('import','Importer un texte ou utiliser ChatGPT','lnk')}`,'menu');
+ show('Rounds Coach',`<h3>Quelle séance veux-tu faire ?</h3><textarea class="spin" id="wish" rows="3" maxlength="600" placeholder="Ex. 20 minutes de boxe au sac">${esc(text)}</textarea><div class="shelf">${examples.map((x,i)=>btn('example'+i,['Muay-thaï','5 rounds','100 pompes','Sans saut','Abdos','HIIT'][i])).join('')}</div>${btn('cloudAI','Demander à l’IA','btn')}${btn('interpret','Créer en local','btn alt')}${btn('step1','Me laisser guider →','btn alt')}<p class="hint">Le mode local utilise des mots-clés et fonctionne hors ligne. Vérifie les choix avant de démarrer.</p>${btn('import','Importer un texte ou utiliser ChatGPT','lnk')}`,'menu');
 }
 const combat=()=>sports.indexOf(p.sport)<2;
 function wizard(n){
@@ -138,12 +138,12 @@ function preview(){
  const i=s.t==='work'?index++:-1;
  return `<div class="rcLine ${s.t}">${i>=0?'<small>'+String(i+1).padStart(2,'0')+'</small>':''}<span>${esc(name||'Exercice')}</span><strong>${s.target?'× '+s.target:fmtLong(s.d)}</strong>${i>=0&&!external?btn('item'+i,'›','ib'):''}</div>`
  }).join('');
- const details=external?'Import · vérifie les durées et les exercices':`${esc(p.gear)} · ${esc(p.power)}${p.kg?' · '+p.kg+' kg':''}${!p.jump?' · Sans saut':''}`;
+ const details=external==='cloudAI'?'IA · vérifie la séance':external?'Import · vérifie les durées et les exercices':`${esc(p.gear)} · ${esc(p.power)}${p.kg?' · '+p.kg+' kg':''}${!p.jump?' · Sans saut':''}`;
  show('Ta séance',`<div class="rcHero"><small>${details}</small><h3>${esc(plan.name)}</h3>${estimated?'Durée estimée · ':''}${fmtLong(d)} · ${index} ${combat()&&!external?'rounds':'efforts'}<div class="strip">${steps.map(s=>`<i class="${s.t}" style="flex:${s.target?s.estimate:s.d}"></i>`).join('')}</div></div>
  <div class="srow">${btn('go','Démarrer','btn')}${btn('save','Enregistrer')}</div>
- <div class="shelf">${btn('edit','Modifier les blocs')}${external?'':btn('again','Autre séance')+btn('step2','Critères')}</div>
+ <div class="shelf">${external==='cloudAI'?btn('revise','Ajuster avec l’IA'):''}${btn('edit','Modifier les blocs')}${external?'':btn('again','Autre séance')+btn('step2','Critères')}</div>
  ${external?'':`<details id="rcTune"><summary>Ajuster ma séance</summary><div class="shelf">${['+ 5 min','− 5 min','Plus intense','Plus facile','Plus de repos','Moins de repos','Changer les exercices','Ajouter un échauffement'].map((l,i)=>btn('adjust'+i,l)).join('')}</div><input id="command" class="spin" placeholder="Ex. Ajoute deux rounds" aria-label="Modification">${btn('apply','Appliquer')}</details>`}
- ${lines}${external?'':`<p class="hint">Touche un effort pour modifier son contenu. Les séries en répétitions se valident manuellement.</p>${btn('remember','Préférences et suggestion du jour','lnk')}`}`,external?'import':'home');
+ ${lines}${external?'':`<p class="hint">Touche un effort pour modifier son contenu. Les séries en répétitions se valident manuellement.</p>${btn('remember','Préférences et suggestion du jour','lnk')}`}`,external===true?'import':'home');
 }
 const restNow=()=>plan.blocks.find(b=>b.type==='circuit').rest;
 function remember(){
@@ -187,6 +187,74 @@ function importView(){
  <details><summary>Préparer une demande pour ChatGPT</summary><p>1. Décris la séance et copie la consigne.</p><textarea class="spin" id="wish" rows="3">${esc(text)}</textarea>${btn('copy','Copier la consigne')}<p>2. Ouvre ChatGPT, colle la consigne et envoie-la.</p><a class="lnk" target="_blank" rel="noopener noreferrer" href="https://chatgpt.com/">Ouvrir ChatGPT ↗</a><p>3. Copie la réponse ici, puis vérifie la séance. Aucune donnée n’est envoyée automatiquement.</p></details>${btn('backup','Importer une sauvegarde Rounds','lnk')}`,'menu');
  $('#file298').onchange=async e=>{const f=e.target.files[0];if(!f)return;if(f.size>1000000)return warn('Fichier trop volumineux.');try{const box=$('#paste298');box.value=await f.text()}catch{warn('Fichier illisible.')}};
 }
+let cloudAIPlan=null;
+async function generateAI(prompt){
+ const endpoint='https://rounds-coach.vivien-caland.workers.dev';
+ if(!endpoint.startsWith('https://'))throw Error('missing-config');
+ const controller=new AbortController();
+ const stop=setTimeout(()=>controller.abort(),59000);
+ try{
+  const result=await fetch(endpoint+'/session',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({prompt}),signal:controller.signal,credentials:'omit',redirect:'error'});
+  if(result.status===422)throw new SyntaxError();
+  if(!result.ok)throw Error(String(result.status));
+  return await result.text();
+ }finally{clearTimeout(stop)}
+}
+function cloudAIView(revise=false){
+ show('Rounds Coach · IA',`<h3>${revise?'Que veux-tu modifier ?':'Décris ta séance'}</h3>
+ <textarea class="spin" aria-label="Consigne pour l’IA" id="aiWish" rows="4" maxlength="600" placeholder="${revise?'Ajoute deux rounds':'20 minutes au sac avec genoux et low kicks'}">${revise?'':esc(text)}</textarea>
+ <p class="hint">Cloudflare reçoit ta consigne${revise?' et la séance affichée':''} pour générer ta séance avec GPT‑OSS 20B. Ton historique reste dans Rounds. Évite les données personnelles ou médicales.</p>
+ ${btn('sendAI',revise?'Ajuster avec l’IA':'Générer avec l’IA','btn')}
+ ${btn('home','Revenir au mode local','lnk')}`,revise?'back':'home');
+ const root=$('#rc'),button=root.querySelector('[data-rc="sendAI"]'),box=$('#aiWish');
+ if(!revise)box.oninput=()=>{text=box.value};
+ button.onclick=async e=>{
+  e.stopPropagation();
+  const request=box.value.trim();
+  if(!request)return warn('Décris ta demande avant de continuer.');
+  if(!navigator.onLine)return warn('L’IA nécessite Internet. La création locale reste disponible.');
+  button.disabled=true;box.readOnly=true;$('#rcError').hidden=true;
+  const label=button.textContent;
+  let timer;
+  try{
+   const timeout=new Promise((_,reject)=>{timer=setTimeout(()=>reject(Error('timeout')),60000)});
+   const prompt=(revise?'Modifie cette séance en conservant les autres paramètres : '+JSON.stringify(cloudAIPlan):'')+'\nDemande : '+request;
+   button.textContent='L’IA prépare ta séance…';
+   const raw=await Promise.race([generateAI(prompt),timeout]);
+   if(!root.isConnected)return;
+   const data=JSON.parse(raw);
+   const session=validateAI(data);
+   plan=session.workout;cloudAIPlan=session.data;external='cloudAI';preview();
+  }catch(err){
+   if(!root.isConnected)return;
+   if(err.message==='missing-config')return warn('L’IA n’est pas encore activé. Utilise le mode local.');
+   warn(/429|quota|resource.exhausted/i.test(String(err))?'Limite de requêtes atteinte. Utilise le mode local.':err instanceof SyntaxError?'Séance invalide ou trop longue. Précise ta demande.':'L’IA est indisponible. Réessaie ou utilise le mode local.');
+  }finally{
+   clearTimeout(timer);button.disabled=false;box.readOnly=false;
+   button.textContent=label;
+  }
+ };
+}
+function validateAI(data){
+ const int=(x,min,max)=>Number.isInteger(x)&&x>=min&&x<=max;
+ const name=x=>typeof x==='string'&&x.trim()&&x.length<=40&&!/[<>\x00-\x1f]/.test(x);
+ if(!name(data?.name)||!int(data.warm,0,1800)||!int(data.cool,0,1800)||!int(data.rest,0,1800)||!Array.isArray(data.items)||!int(data.items.length,1,50))throw new SyntaxError();
+ const list=data.items.map(x=>{
+  if(!name(x?.name)||!int(x.seconds,5,3600)||!int(x.reps,0,999))throw new SyntaxError();
+  return {name:x.name.trim(),seconds:x.seconds,reps:x.reps};
+ });
+ const {warm,cool,rest}=data,blocks=[];
+ if(warm)blocks.push({type:'warm',seconds:warm});
+ for(let i=0;i<list.length;i+=30){
+  if(i&&rest)blocks.push({type:'rest',seconds:rest});
+  blocks.push({type:'circuit',times:1,items:list.slice(i,i+30),rest});
+ }
+ if(cool)blocks.push({type:'cool',seconds:cool});
+ const workout=fix({id:uid(),name:data.name,mode:'mix',prep:0,blocks});
+ const total=warm+cool+rest*(list.length-1)+list.reduce((sum,x)=>sum+x.seconds,0);
+ if(total>10800||duration(workout)!==total)throw new SyntaxError();
+ return {workout,data:{name:data.name,warm,cool,rest,items:list}};
+}
 function parse(){
  const raw=$('#paste298').value.trim();check(raw&&raw.length<=100000,'Colle une séance de moins de 100 000 caractères.');
  if(raw.includes('{')){
@@ -201,6 +269,7 @@ function parse(){
  external=true;plan=w;preview();
 }
 function act(a){
+ if(a==='cloudAI'||a==='revise')return cloudAIView(a==='revise');
  const i=+a.match(/\d+$/)?.[0];
  if(a==='menu')return menu();
  if(a==='start'){begin();return landing()}

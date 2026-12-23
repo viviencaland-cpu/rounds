@@ -1,0 +1,19 @@
+{
+  "name": "rounds-coach",
+  "main": "index.mjs",
+  "compatibility_date": "2026-03-01",
+  "workers_dev": true,
+  "ai": {
+    "binding": "AI"
+  },
+  "ratelimits": [
+    {
+      "name": "LIMIT",
+      "namespace_id": "3030",
+      "simple": {
+        "limit": 5,
+        "period": 60
+      }
+    }
+  ]
+}

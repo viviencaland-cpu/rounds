@@ -8,6 +8,12 @@ const server=http.createServer((req,res)=>{
   if(!/^(index\.html|rounds\.css|rounds-core\.js|studio\.js|training\.js|coach\.js|signature\.js|sw\.js|manifest\.webmanifest|(?:icons|voice|fonts)\/[\w./-]+)$/.test(file)||file.includes('..'))return res.writeHead(404).end();
   fs.readFile(file,(err,buf)=>{
     if(err)return res.writeHead(404).end();
+    if(file==='coach.js')buf=buf.toString().replace('async function generateAI(prompt){',`async function generateAI(prompt){
+      const requests=window.requests??=[];requests.push(prompt);
+      if(requests.length===1)throw Error('429');
+      if(requests.length===2)return '{}';
+      return JSON.stringify({name:'Test IA',warm:60,cool:60,rest:30,items:[{name:'Jab',seconds:60,reps:0},{name:'Genoux',seconds:60,reps:0}]});
+    `);
     // Exposer l’état uniquement sur ce serveur de test.
     if(file==='index.html')buf=buf.toString().replace('playIcon();renderHome();checkHash();',
       'Object.assign(window,{say,hush,comboParts,pronounce,CLIP,vnorm,totalOf,quickW,settings,applyTheme,renderHome,setTab,finish,start,stopRun,store,setPaused});Object.defineProperty(window,"R",{get:()=>R});playIcon();renderHome();checkHash();');
@@ -67,6 +73,12 @@ async function test(){
     }
     await p.click('#generate28');
     const rc=a=>p.click('#rc [data-rc="'+a+'"]');
+    await rc('example0');await rc('cloudAI');await rc('sendAI');
+    assert.match(await p.textContent('#rcError'),/Limite/);
+    await rc('sendAI');assert.match(await p.textContent('#rcError'),/invalide/);
+    await rc('sendAI');await check('cloudAI');assert.equal(await p.locator('#rc .rcLine.work').count(),2);
+    await rc('revise');await p.fill('#aiWish','Garde les exercices');await rc('sendAI');
+    assert.match(await p.evaluate(()=>requests.at(-1)),/Genoux/);await rc('home');
     for(const theme of ['ring','clair','nuit']){
       await p.evaluate(t=>{settings.theme=t;applyTheme()},theme);await check('coach-'+theme);
       await rc('example0');await rc('interpret');await check('suggestion-'+theme);
