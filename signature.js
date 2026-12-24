@@ -3,7 +3,7 @@ const tab=$('.tab[data-tab=set]'),row=(k,t)=>'<span class="head29">'+glyph(k)+'<
 const styles={auto:'Selon le thème',classic:'Classique',circle:'Circulaire',minimal:'Minimaliste'};
 const style=t=>settings.clock29&&settings.clock29!=='auto'?settings.clock29:t==='ring'?'classic':'circle';
 const titles=['Chronomètre','Accessibilité','Sons et voix','Coach sportif','Musique','Objectifs','Sauvegarde et données','À propos'];
-const groups=[],defaults={clock29:'auto',gloves:false,focusStyle:'sport',focusDelay:0,flip:false,motion:true,haptic:true,tapPause:true,doubleTap:true,holdLock:true,swipeSteps:true,swipePlan:true,sound:true,volBell:100,clap:true,volVoice:100,tts:false,count:false,coach:'f',talk:'normal',motiv:true,wake:true,weekGoal:3};
+const groups=[],defaults={illustrated:false,clock29:'auto',gloves:false,focusStyle:'sport',focusDelay:0,flip:false,motion:true,haptic:true,tapPause:true,doubleTap:true,holdLock:true,swipeSteps:true,swipePlan:true,sound:true,volBell:100,clap:true,volVoice:100,tts:false,count:false,coach:'f',talk:'normal',motiv:true,wake:true,weekGoal:3};
 const reset=(keys)=>{for(const k of keys)settings[k]=defaults[k];if(keys.includes('coach')){Object.assign(settings,{pace:1,beat:2,exerciseVoice:true,comboVoice:true,encourage:true,nextVoice:true,repVoice:false,systemVoice:'',nativeOnly:false});}saveS();applyVol();renderHome();toast('Préférences réinitialisées')};
 tab.querySelector('.jump').hidden=true;
 $('#sStyle').textContent='Apparence';
@@ -22,9 +22,9 @@ const run=$('#runPrefs'),sound=$('#settings'),about=$('#sAbout'),bk=$('#sBk'),sp
 const themeHelp=$('#themes').nextElementSibling;
 const access=document.createElement('div');access.className='card';access.append(...[...run.children].slice(3,5),$('[data-set=wake]').closest('label'));
 const voice=document.createElement('div');voice.className='card';voice.append(...[...sound.children].slice(3,9));
-const preview=document.createElement('div');preview.innerHTML='<div id="preview29"><span>02:36</span></div><select class="spin" id="clock29" aria-label="Style de chronomètre">'+Object.entries(styles).map(([v,l])=>'<option value="'+v+'">'+l+'</option>').join('')+'</select><label class="tg"><span>Mode Gants<small>Maintenez 650 ms pour la pause. Touchez deux fois pour reprendre. Balayages désactivés.</small></span><input type="checkbox" data-set="gloves"><i></i></label>';
+const preview=document.createElement('div');preview.innerHTML='<div id="preview29"><span>02:36</span></div><select class="spin" id="clock29" aria-label="Style de chronomètre">'+Object.entries(styles).map(([v,l])=>'<option value="'+v+'">'+l+'</option>').join('')+'</select><label class="tg"><span>Chrono illustré<small>Affiche le mouvement en cours et le suivant pendant le repos.</small></span><input type="checkbox" data-set="illustrated"><i></i></label><label class="tg"><span>Mode Gants<small>Maintenez 650 ms pour la pause. Touchez deux fois pour reprendre. Balayages désactivés.</small></span><input type="checkbox" data-set="gloves"><i></i></label>';
 run.prepend(preview);
-group('timer',0,[run,run.nextElementSibling],['clock29','gloves','flip','focusStyle','focusDelay','tapPause','doubleTap','holdLock','swipeSteps','swipePlan']);
+group('timer',0,[run,run.nextElementSibling],['clock29','illustrated','gloves','flip','focusStyle','focusDelay','tapPause','doubleTap','holdLock','swipeSteps','swipePlan']);
 group('focus',1,[access],['motion','haptic','wake']);
 group('bolt',2,[sound,sound.nextElementSibling,themeHelp],['sound','clap','volBell']);
 group('box',3,[voice],['coach','talk','volVoice','tts','count','motiv']);

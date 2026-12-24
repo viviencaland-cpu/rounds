@@ -514,3 +514,61 @@ input,textarea,select{scroll-margin-block:90px}
 .gestureSteps{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));width:100%;text-align:center;gap:8px}
 .gestureSteps .figure{display:block;width:100%;max-width:160px;height:auto;margin:auto}
 .gestureSteps small{display:block;font-size:12px}
+
+#rMovement.illustrated{display:flex;align-items:center;justify-content:center;gap:12px;margin:5px auto;max-width:560px}
+#rMovement.illustrated #rEx{display:block;text-align:left;min-width:0;margin:0}
+#rArt{flex:none;padding:4px;background:transparent}
+#rArt .figure{display:block;width:min(30vw,16dvh,160px);height:auto}
+#run.tight #rArt .figure{width:min(24vw,12dvh,112px)}
+#run.tight2 #rArt .figure{width:min(20vw,10dvh,84px)}
+@media(orientation:landscape) and (max-height:540px){#rArt .figure{width:min(14vw,23dvh)}}
+
+/* Mode illustré : réserver le centre au mouvement, puis adapter la hauteur de l’image. */
+@media (orientation:portrait), (min-height:541px){
+ #run.visualRun{gap:6px;padding:calc(var(--st) + 6px) max(var(--sr),16px) calc(var(--sbt) + 8px) max(var(--sl),16px)}
+ #run.visualRun[data-th=clair] :is(.hero,.lower){display:contents}
+ #run.visualRun[data-th=clair]{background:var(--bg)}
+ #run.visualRun[data-th] .dial{width:min(90vw,360px);height:15dvh;flex:none;min-height:0;margin:0}
+ #run.visualRun[data-th][data-clock=circle] .dial{width:min(47vw,22dvh);height:min(47vw,22dvh)}
+ #run.visualRun .dial .dc{position:absolute;inset:0;gap:3px}
+ #run.visualRun .dial #rTime{font-size:min(11dvh,23vw);margin:0;line-height:1}
+ #run.visualRun[data-clock=circle] #rTime{font-size:30cqw}
+ #run.visualRun .dial #rPhase{font-size:clamp(14px,2.3dvh,22px);margin:0}
+ #run.visualRun .dial #rRound{font-size:13px;margin:0}
+ #run.visualRun #rTotal,#run.visualRun .tl,#run.visualRun .upc{display:none}
+ #run.visualRun .info,#run.visualRun #rMovement{display:flex;flex-direction:column;align-items:center;width:100%;flex:1 1 0;min-height:0;margin:0;padding:0;gap:6px}
+ #run.visualRun #rArt{position:relative;width:100%;flex:1 1 0;min-height:68px;padding:0}
+ #run.visualRun #rArt .figure{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
+ #run.visualRun #rMovement #rEx{font-size:clamp(22px,3.8dvh,38px);text-align:center}
+ #run.visualRun .info #rNote{margin:0;font-size:clamp(15px,2.1dvh,20px);line-height:1.2}
+ #run.visualRun .info #rNext{font-size:14px;min-height:0;margin:0}
+ #run.visualRun .ctrls{padding-top:4px}
+ #run.visualRun .ctrls button{width:50px;height:50px}
+ #run.visualRun .ctrls .big{width:clamp(58px,9dvh,82px);height:clamp(58px,9dvh,82px)}
+ #run.visualRun.focused[data-focus=minimal] .info{display:none}
+}
+@media (orientation:landscape) and (max-height:540px){
+ #run.visualRun #rArt .figure{width:min(19vw,33dvh)}
+}
+@media (orientation:landscape) and (max-height:540px){
+ #run.visualRun.on[data-th]{display:grid;grid-template-columns:42% 1fr;grid-template-rows:42px minmax(0,1fr) 58px 34px;gap:3px 10px;padding:5px max(var(--sr),12px) max(var(--sb),6px) max(var(--sl),12px)}
+ #run.visualRun[data-th=clair] :is(.hero,.lower){display:contents}
+ #run.visualRun[data-th=clair]{background:var(--bg)}
+ #run.visualRun .top{grid-area:1/1/2/3}
+ #run.visualRun :is(.pips,.bar,.upc,.tl,#rTotal){display:none}
+ #run.visualRun[data-th] .dial{grid-area:2/1;place-self:center;width:min(34vw,45dvh);height:min(34vw,45dvh);min-height:0;margin:0}
+ #run.visualRun .dial .dc{position:absolute;inset:0}
+ #run.visualRun .dial #rTime{font-size:36cqw;margin:0}
+ #run.visualRun[data-clock=circle] .dial #rTime{font-size:29cqw}
+ #run.visualRun .dial #rPhase{font-size:16px}
+ #run.visualRun .ctrls{grid-area:3/1;padding:0;gap:12px}
+ #run.visualRun .ctrls .big{width:56px;height:56px}
+ #run.visualRun[data-th] .runTools{grid-area:4/1}
+ #run.visualRun .info,#run.visualRun #rMovement{display:flex;flex-direction:column;align-items:center;gap:3px;min-height:0;margin:0;flex:1;width:100%}
+ #run.visualRun .info{grid-area:2/2/5/3;height:100%}
+ #run.visualRun #rArt{position:relative;flex:1;width:100%;min-height:0;padding:0}
+ #run.visualRun #rArt .figure{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
+ #run.visualRun #rMovement #rEx{font-size:21px;text-align:center}
+ #run.visualRun .info #rNote{margin:0;font-size:15px}
+ #run.visualRun.focused[data-focus=minimal] .info{display:none}
+}

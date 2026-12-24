@@ -616,6 +616,12 @@ let longTouch;
 train.addEventListener('pointerdown',e=>{if(!e.target.closest('button,input,select'))longTouch=setTimeout(customize,720)});
 for(const type of ['pointermove','pointerup','pointercancel'])train.addEventListener(type,()=>clearTimeout(longTouch));
 window.addEventListener('pageshow',()=>{if($('#home').classList.contains('on'))renderHome()});
-return {task,library,persist,home,hero,more,refine,decorate,editor,begin,clearDraft,saveChange,names,duration,restore:o=>{restore(o);persist()},data:()=>cfg};
+function timerArt(name){
+  if(!name)return '';
+  const key=name.trim().toLocaleLowerCase('fr');
+  const move=base.find(b=>b.name.toLocaleLowerCase('fr')===key);
+  return move?{html:movement29(move.name),note:move.note}:null;
+}
+return {task,library,timerArt,persist,home,hero,more,refine,decorate,editor,begin,clearDraft,saveChange,names,duration,restore:o=>{restore(o);persist()},data:()=>cfg};
 
 }

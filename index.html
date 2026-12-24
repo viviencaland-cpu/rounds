@@ -983,7 +983,7 @@ summary{cursor:pointer;padding:12px 0;font-weight:700}
     </div>
     <div class="sr" id="rLive" aria-live="assertive" aria-atomic="true"></div>
     <div class="info">
-      <div id="rEx"></div>
+      <div id="rMovement"><div id="rArt" hidden></div><div id="rEx"></div></div>
       <div class="combo" id="rCombo"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 10v4h4l5 4V6L8 10z"/><path d="M16.5 9a4 4 0 0 1 0 6"/></svg><span id="rComboT"></span></div>
       <div id="rNote"></div>
       <div id="rNext"></div>
@@ -1874,6 +1874,7 @@ function applyImport(o){
     if(['auto','classic','circle','minimal'].includes(s.clock29))settings.clock29=s.clock29;
     if(typeof s.gloves==='boolean')settings.gloves=s.gloves;
     if(['sport','coach','minimal'].includes(s.focusStyle))settings.focusStyle=s.focusStyle;
+    if(typeof s.illustrated==='boolean')settings.illustrated=s.illustrated;
     if([0,5,10,20,30].includes(s.focusDelay))settings.focusDelay=s.focusDelay;
     ['sound','wake','motiv','clap','tapPause','tts','count','flip','motion','haptic','doubleTap','swipeSteps','swipePlan','holdLock'].forEach(k=>{if(typeof s[k]==='boolean')settings[k]=s[k]});
     if(['f','h'].includes(s.coach))settings.coach=s.coach;if(TALK[s.talk])settings.talk=s.talk;if(THEMES[s.theme])settings.theme=s.theme;
@@ -2665,6 +2666,13 @@ function enter(quiet){
   const ns=s.t==='work'?s:(s.t==='rest'||s.t==='prep'||s.t==='warm')&&nw?nw:null;txt('#rNote',ns?[exTxt(ns),ns.note].filter(Boolean).join(' · '):'');
   $('#rLive').textContent=[phaseName(s),s.t==='work'?s.name:nw&&s.t!=='cool'?'À suivre : '+nw.name:'',isFinite(s.d)?fmtLong(s.d):''].filter(Boolean).join(', ');
   $('#rPips').innerHTML=pipsHtml(s);
+  const art=$('#rArt');
+  const illustration=settings.illustrated&&ns&&!ns.chrono?studio.timerArt(ns.name):'';
+  art.hidden=!illustration;
+  art.innerHTML=illustration?.html||'';
+  run.classList.toggle('visualRun',!!illustration);
+  if(illustration)txt('#rNote',ns.note||illustration.note);
+  $('#rMovement').classList.toggle('illustrated',!!illustration);
   R.progress=$('#rPips .c');
   R.phaseAt=Date.now();
   R.lastRound=s.t==='work'&&!s.amrap&&!s.chrono&&s.workIndex===R.works&&R.works>1;
