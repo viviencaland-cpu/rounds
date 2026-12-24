@@ -1490,11 +1490,12 @@ function togglePanel(button,panel){
   $(button).setAttribute('aria-expanded',String(!target.hidden));
   if(!target.hidden)target.scrollIntoView({block:'nearest'});
 }
-/* un seul panneau de démarrage rapide ouvert à la fois */
-const quickPanels=[['#roundGo','#roundPanel'],['#toggleQuick','#quickPanel']];
-for(const [button,panel] of quickPanels)$(button).onclick=()=>{
-  for(const [b,p] of quickPanels)if(p!==panel){$(p).hidden=true;$(b).setAttribute('aria-expanded','false')}
-  togglePanel(button,panel);
+/* Un seul panneau de démarrage rapide ouvert à la fois.
+   Les éléments sont gardés ici : un raccourci retiré de l'accueil n'est plus dans la page. */
+const quickPanels=[[$('#roundGo'),$('#roundPanel')],[$('#toggleQuick'),$('#quickPanel')]];
+for(const [button,panel] of quickPanels)button.onclick=()=>{
+  for(const [b,p] of quickPanels){const open=p===panel&&p.hidden;p.hidden=!open;b.setAttribute('aria-expanded',String(open))}
+  if(!panel.hidden)panel.scrollIntoView({block:'nearest'});
 };
 $('#goalEdit').onclick=()=>togglePanel('#goalEdit','#goalSettings');
 $('#filters').onclick=()=>togglePanel('#filters','#limits');

@@ -36,6 +36,8 @@ async function test(){
       const size=await p.evaluate(()=>[innerWidth,document.documentElement.scrollWidth]);
       assert.equal(size[0],size[1],name+' déborde '+size);
     }
+    // PART=home et STUDIO_ONLY=1 couvrent chacun une moitié : à lancer en parallèle.
+    if(process.env.PART!=='home'){
     if(!process.env.COACH_ONLY){
     await p.click('button[data-tab=set]');await check('settings29');
     await p.click('#prefs29 details:nth-of-type(4) summary');
@@ -145,9 +147,17 @@ async function test(){
     assert.equal(await p.evaluate(()=>Object.values(R.reps).reduce((a,b)=>a+b,0)),8);
     await p.click('#validateStep');assert.equal(await p.evaluate(()=>R.i),2);
     assert.deepEqual(errors,[]);
-    if(process.env.STUDIO_ONLY)return;
+    if(process.env.STUDIO_ONLY){console.log('Coach et bibliothèque OK');return}
+    }
     await p.evaluate(()=>localStorage.clear());await p.reload();await p.waitForLoadState('networkidle');
     await check('home');
+    // Le bouton Round s'ouvre quels que soient les raccourcis choisis, même sans Tabata ni Chrono.
+    for(const keys of [['reps','new','random'],['chrono','rest','week'],['tabata','emom','amrap']]){
+      await p.evaluate(k=>store.set('studio',{keys:k}),keys);await p.reload();await p.waitForLoadState('networkidle');
+      await p.click('#roundGo');assert.equal(await p.isVisible('#roundPanel'),true,'Round avec '+keys);
+      await p.click('#roundGo');assert.equal(await p.isVisible('#roundPanel'),false);
+    }
+    await p.evaluate(()=>localStorage.clear());await p.reload();await p.waitForLoadState('networkidle');
     // Onglet Round : réglages simples, puis récupération propre à chaque exercice.
     await p.click('#roundGo');await check('round');
     await p.click('[data-k="exercises.0.work"]');await p.click('#pkC [data-x="120"]');
