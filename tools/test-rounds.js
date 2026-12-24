@@ -5,7 +5,7 @@ const http=require('node:http'),fs=require('node:fs');
 const types={js:'text/javascript',html:'text/html; charset=utf-8',mp3:'audio/mpeg',woff2:'font/woff2',webmanifest:'application/manifest+json'};
 const server=http.createServer((req,res)=>{
   const file=req.url==='/'?'index.html':req.url.slice(1);
-  if(!/^(index\.html|rounds\.css|rounds-core\.js|studio\.js|training\.js|coach\.js|signature\.js|sw\.js|manifest\.webmanifest|(?:icons|voice|fonts)\/[\w./-]+)$/.test(file)||file.includes('..'))return res.writeHead(404).end();
+  if(!/^(index\.html|rounds\.css|rounds-core\.js|studio\.js|training\.js|creator\.js|coach\.js|signature\.js|sw\.js|manifest\.webmanifest|(?:icons|voice|fonts)\/[\w./-]+)$/.test(file)||file.includes('..'))return res.writeHead(404).end();
   fs.readFile(file,(err,buf)=>{
     if(err)return res.writeHead(404).end();
     if(file==='coach.js')buf=buf.toString().replace('async function generateAI(prompt){',`async function generateAI(prompt){

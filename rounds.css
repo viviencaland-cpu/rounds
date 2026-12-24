@@ -572,3 +572,57 @@ input,textarea,select{scroll-margin-block:90px}
  #run.visualRun .info #rNote{margin:0;font-size:15px}
  #run.visualRun.focused[data-focus=minimal] .info{display:none}
 }
+
+/* Création guidée */
+#gsP:has(#gw){padding:0;display:block;max-height:none;overflow:hidden}
+#gw{height:min(94dvh,900px);display:flex;flex-direction:column;text-align:left;background:var(--sf);font:500 16px/1.35 var(--fUI)}
+#gw header{padding:10px 20px 14px}
+#gw header>div,#gw .gwLine,#gw .gwField,#gw footer,#gw .gwRow,#gw .gwChoice{display:flex;align-items:center;justify-content:space-between;gap:10px}
+#gw header>div:first-child{color:var(--link);font-size:12px;letter-spacing:1.6px;font-weight:800}
+#gw header button,#gw .gwRow button,#gw .gwField button{width:38px;height:42px;font-size:23px}
+#gw header button{border-radius:50%;background:var(--sf2);width:36px;height:36px;color:var(--ink)}
+#gw header .gwProgress{gap:5px;margin:12px 0 18px}
+#gw .gwProgress i{height:4px;flex:1;background:var(--line);border-radius:5px}
+#gw .gwProgress .gwDone{background:var(--link)}
+#gw header b{font:800 clamp(24px,7vw,32px)/1.1 var(--fH);letter-spacing:-.7px}
+#gw .gwBody{overflow:auto;overscroll-behavior:contain;flex:1;padding:2px 20px 20px}
+#gw button{color:inherit;font-weight:700}
+#gw .gwHero{display:flex;width:100%;align-items:center;text-align:left;background:var(--link);color:var(--accInk);padding:20px 0 20px 17px;border-radius:20px;font-size:21px;margin:4px 0 14px}
+#gw .gwHero .figure{width:40%;height:auto}
+#gw .gwHero strong{font-size:15px;display:block;margin-top:22px}
+#gw small{display:block;font:500 13px/1.4 var(--fUI);color:var(--mu);margin-top:3px}
+#gw .gwHero small{color:inherit;font-size:14px;margin-top:8px}
+#gw .gwChoice,#gw .gwRow,#gw .gwField,#gw details{width:100%;border-bottom:1px solid var(--line);padding:14px 0;text-align:left}
+#gw .gwChoice{min-height:84px;font-size:17px}
+#gw .gwChoice svg{color:var(--link);width:28px;height:28px}
+#gw .gwChoice span:first-of-type,#gw .gwRow span{flex:1;min-width:0;overflow-wrap:anywhere}
+#gw .gwChoice span:last-child{font-size:24px;color:var(--mu)}
+#gw .gwLink{color:var(--link);font-size:14px;min-height:46px}
+#gw .spin{width:100%;font-size:16px;background:var(--sf2);border-radius:12px;padding:13px}
+#gw .gwFilters,#gwPicks{display:flex;gap:6px;margin-top:10px}
+#gw select,#gwPicks button{font:600 13px var(--fUI);border:none;background:var(--sf2);color:var(--ink);border-radius:10px;padding:10px 6px}
+#gw select{flex:1;min-width:0}
+#gwPicks{overflow:auto}
+#gwPicks button{flex:none;color:var(--link);padding:8px 10px}
+#gw .gwRow{font-size:16px;font-weight:700;padding:7px 0;gap:8px}
+#gw .gwRow .figure,#gw .gwRow svg{width:62px;height:62px;flex:none}
+#gw .gwRow i{width:31px;height:31px;border-radius:50%;background:var(--sf2);display:grid;place-items:center;font:600 21px var(--fUI)}
+#gw .gwRow i:after{content:'+'}
+#gw .gwRow[aria-pressed=true] i,#gw footer .gwGo{background:var(--acc);color:var(--accInk)}
+#gw .gwRow[aria-pressed=true] i:after{content:'✓';font-size:16px}
+#gw footer{padding:12px 16px calc(12px + var(--sbt));border-top:1px solid var(--line);gap:6px;flex-wrap:wrap}
+#gw footer span{font-size:16px;font-weight:750;margin-right:auto;font-variant-numeric:tabular-nums}
+#gw footer button{padding:0 12px;min-height:48px;border-radius:14px;background:var(--sf2);font-size:15px}
+#gw button:disabled{opacity:.32}
+#gw .gwHelp{color:var(--mu);font-size:15px;margin:0 0 8px}
+#gw .gwField{padding:10px 0}
+#gw .gwField div{display:flex;align-items:center;background:var(--sf2);border-radius:12px;font-size:13px}
+#gw .gwField input{width:45px;text-align:center;padding:0;border:0;background:transparent;color:inherit;font:700 17px var(--fUI);appearance:textfield}
+#gw .gwField input::-webkit-inner-spin-button{appearance:none}
+#gw .gwField button,#gw .gwRow button,#gw summary{color:var(--link)}
+#gw summary{padding:6px 0}
+#gw .gwName{font-weight:700;font-size:14px}
+#gw .gwName input{margin-top:6px}
+#gw .gwLine{font-size:14px;margin:9px 0}
+#gw .gwTour{font-size:16px;font-weight:750;margin:0}
+@media(max-width:370px){#gw footer button{font-size:13px;padding:0 7px}#gw .gwBody{padding-inline:12px}#gw .gwChoice{font-size:15px}}

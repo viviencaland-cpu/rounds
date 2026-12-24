@@ -16,7 +16,7 @@ function show(title,html,back=''){
 function warn(msg){const el=$('#rcError');if(!el)return;el.hidden=false;el.textContent=msg;el.scrollIntoView({block:'nearest'})}
 function check(ok,msg){if(!ok)throw Error(msg)}
 function menu(){
- show('Nouvelle séance',[['start','bolt','Rounds Coach','Décris ton envie ou laisse-toi guider'],['manual','plus','Créer manuellement','Éditeur rapide ou par blocs'],['models','list','Choisir un modèle','Partir d’une séance existante'],['import','cycle','Importer une séance','Texte, fichier ou réponse IA']].map(([a,i,l,h])=>btn(a,`${glyph(i)}<span>${l}<small>${h}</small></span>›`,'rcChoice')).join(''));
+ guidedWorkout({$,esc,studio,uid,fix,openSheet,closeSheet,start,saveW,all,toast,renderHome,vnorm,glyph,act,editNew});
 }
 function begin(){
  const h=store.get('history',[]).filter(x=>x.done).slice(0,20);
