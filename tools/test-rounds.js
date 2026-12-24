@@ -5,7 +5,7 @@ const http=require('node:http'),fs=require('node:fs');
 const types={js:'text/javascript',html:'text/html; charset=utf-8',mp3:'audio/mpeg',woff2:'font/woff2',webmanifest:'application/manifest+json'};
 const server=http.createServer((req,res)=>{
   const file=req.url==='/'?'index.html':req.url.slice(1);
-  if(!/^(index\.html|rounds\.css|rounds-core\.js|studio\.js|training\.js|expert\.js|creator\.js|coach\.js|signature\.js|round\.js|sw\.js|manifest\.webmanifest|(?:icons|voice|fonts)\/[\w./-]+)$/.test(file)||file.includes('..'))return res.writeHead(404).end();
+  if(!/^(index\.html|rounds\.css|rounds-core\.js|studio\.js|training\.js|expert\.js|creator\.js|coach\.js|signature\.js|round\.js|wheel\.js|sw\.js|manifest\.webmanifest|(?:icons|voice|fonts)\/[\w./-]+)$/.test(file)||file.includes('..'))return res.writeHead(404).end();
   fs.readFile(file,(err,buf)=>{
     if(err)return res.writeHead(404).end();
     if(file==='coach.js')buf=buf.toString().replace('async function generateAI(prompt){',`async function generateAI(prompt){
@@ -20,6 +20,15 @@ const server=http.createServer((req,res)=>{
     res.writeHead(200,{'Content-Type':file.endsWith('.css')?'text/css':types[file.split('.').pop()]||'application/octet-stream'}).end(buf);
   });
 });
+// Appuie sur le nom d’un bouton du cadran : le milieu de son rectangle tombe au bord du secteur.
+async function wheelKey(p,key){
+  const b=p.locator('#wheel [data-key='+key+']');
+  await p.waitForFunction(()=>!document.querySelector('#wheel.wIntro'));
+  await b.click({position:await b.evaluate(g=>{
+    const r=g.getBoundingClientRect(),t=g.querySelector('text').getBoundingClientRect();
+    return {x:t.x+t.width/2-r.x,y:t.y+t.height/2-r.y};
+  })});
+}
 async function test(){
   await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
   const browser=await chromium.launch({channel:process.env.BROWSER_CHANNEL||'msedge'});
@@ -107,12 +116,12 @@ async function test(){
     assert.match(await p.textContent('#rComboT'),/low kick/i);
     await p.click('#rClose');await p.click('#rStop');await p.click('button[data-tab=train]');
     if(process.env.COACH_ONLY){assert.deepEqual(errors,[]);console.log('Coach OK');return}
-    await p.click('#quickReps');await p.click('#series28 summary');
+    await wheelKey(p,'reps');await p.click('#series28 summary');
     await p.selectOption('#side28','Gauche');await p.click('[data-rp="5"]');await p.click('#endSet28');
     await check('series');assert.match(await p.textContent('#past28'),/5 Gauche/);
     await p.click('#rpZero');await p.click('#rpX');
     await p.evaluate(()=>localStorage.clear());await p.reload();await p.waitForLoadState('networkidle');
-    await p.click('#quickReps');await p.click('[data-rp="10"]');await p.click('#rpZero');
+    await wheelKey(p,'reps');await p.click('[data-rp="10"]');await p.click('#rpZero');
     assert.equal(await p.textContent('#rpC'),'0');await p.click('#rpU');
     assert.equal(await p.textContent('#rpC'),'10');await p.click('#rpZero');await p.click('#rpX');
     await p.click('[data-do=custom]');await check('profiles');
@@ -153,9 +162,17 @@ async function test(){
     await check('home');
     // Le bouton Round s'ouvre quels que soient les raccourcis choisis, même sans Tabata ni Chrono.
     for(const keys of [['reps','new','random'],['chrono','rest','week'],['tabata','emom','amrap']]){
-      await p.evaluate(k=>store.set('studio',{keys:k}),keys);await p.reload();await p.waitForLoadState('networkidle');
+      await p.evaluate(k=>store.set('studio',{wheel42:true,keys:k}),keys);await p.reload();await p.waitForLoadState('networkidle');
       await p.click('#roundGo');assert.equal(await p.isVisible('#roundPanel'),true,'Round avec '+keys);
       await p.click('#roundGo');assert.equal(await p.isVisible('#roundPanel'),false);
+    }
+    await p.evaluate(()=>localStorage.clear());await p.reload();await p.waitForLoadState('networkidle');
+    // Les répétitions s'ajoutent dans tous les chronos, y compris avec les gants et en style Minimal.
+    for(const [gloves,clock29] of [[true,'auto'],[false,'minimal'],[true,'minimal']])for(const mode of ['chrono','int']){
+      await p.evaluate(([g,c,m])=>{Object.assign(settings,{gloves:g,clock29:c});start({mode:m,prep:0,exercises:[{name:'Pompes',work:60}]})},[gloves,clock29,mode]);
+      await p.click('#rReps');await p.click('[data-rp="5"]');
+      assert.equal(await p.evaluate(()=>Object.values(R.reps)[0]),5,'répétitions '+[gloves,clock29,mode]);
+      await p.evaluate(()=>stopRun());
     }
     await p.evaluate(()=>localStorage.clear());await p.reload();await p.waitForLoadState('networkidle');
     // Onglet Round : réglages simples, puis récupération propre à chaque exercice.
@@ -168,7 +185,7 @@ async function test(){
     assert.deepEqual(await p.evaluate(()=>R.segs.map(s=>s.d)),[10,120,60,120,60,120,15,120]);
     await p.click('#rClose');await p.click('#rStop');await p.click('button[data-tab=train]');
     await p.evaluate(()=>localStorage.clear());await p.reload();await p.waitForLoadState('networkidle');
-    await p.click('#toggleQuick');
+    await wheelKey(p,'tabata');
     assert.equal(await p.isVisible('#roundPanel'),false);
     await p.click('#prepValue');
     if(!await p.isVisible('#wheelS'))await p.click('#inputMode');
@@ -202,9 +219,19 @@ async function test(){
     await p.click('#rClose');await p.click('#rStop');
     await p.setViewportSize({width:390,height:844});
     await p.click('button[data-tab=train]');
-    await p.click('#libGo');
+    // Le cadran remplace les anciens raccourcis une seule fois, puis garde les choix faits dans Personnaliser.
+    const wheelKeys=()=>p.$$eval('#wheel [data-key]',a=>a.map(x=>x.dataset.key));
+    await p.evaluate(()=>store.set('studio',{keys:['new','emom','week'],hidden:['keys'],modules:['main','fav','keys']}));
+    await p.reload();await p.waitForLoadState('networkidle');assert.deepEqual(await wheelKeys(),['tabata','chrono','reps']);
+    assert.equal(await p.evaluate(()=>document.querySelector('#homeModules').firstElementChild.dataset.module),'keys');
+    await p.click('[data-do=custom]');await p.click('#gsP details summary');await p.selectOption('#key0','emom');
+    await p.click('#gsP [data-close]');await p.reload();await p.waitForLoadState('networkidle');
+    assert.deepEqual(await wheelKeys(),['emom','chrono','reps']);
+    await wheelKey(p,'chrono');
     assert.equal(await p.isVisible('#rp'),false);
     await p.click('#rClose');await p.click('#rStop');
+    await p.evaluate(()=>store.set('studio',{...store.get('studio'),keys:['tabata','chrono','reps']}));
+    await p.reload();await p.waitForLoadState('networkidle');
     for(const theme of ['ring','nuit','clair']){
       await p.evaluate(t=>{
         settings.theme=t;applyTheme();renderHome();setTab('train');
@@ -268,7 +295,7 @@ async function test(){
     for(const theme of ['ring','nuit','clair']){
       await p.evaluate(t=>{settings.theme=t;applyTheme();renderHome();setTab('train')},theme);
       await check(theme);
-      if(!await p.isVisible('#qGo'))await p.click('#toggleQuick');
+      if(!await p.isVisible('#qGo'))await wheelKey(p,'tabata');
       await p.click('#qGo');await p.click('#rPlay');await check(theme+'Run');
       await p.click('#rClose');await p.click('#rStop');
     }

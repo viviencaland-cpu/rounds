@@ -12,6 +12,7 @@ C'est une app web : ouvrez le site dans Safari, puis Partager → « Sur l'écra
 - `worker/index.mjs` utilise GPT-OSS 20B sur Workers Free. Depuis `worker/`, déployer avec `npx wrangler@4 deploy`. Conserver le forfait gratuit sans crédits payants. Le quota IA est partagé par le compte. Le serveur limite les demandes par IP (5 par minute) et n’autorise que l’origine GitHub Pages de Rounds dans les navigateurs. Le contrôle d’origine ne constitue pas une authentification.
 - `studio.js` gère les outils V27 de bibliothèque, les profils d’accueil, les blocs, les 112 exercices et le planning hebdomadaire.
 - `round.js` gère l’onglet Round de l’accueil : temps, récupération, nombre de rounds et exercices facultatifs. `restEach` applique la récupération de chaque exercice avant le suivant.
+- `wheel.js` dessine le cadran de l’accueil : Round au centre et trois boutons, modifiables dans Personnaliser.
 - `sw.js` gère le cache hors ligne. Exécuter `node tools/build_sw.js` avant chaque publication.
 - V29.7 · Après `voix.py`, exécuter `python tools/coach297.py DOSSIER_MODELES` avec Piper et imageio-ffmpeg puis `node tools/build_sw.js 31`. Les quatre profils partagent deux timbres.
 - `voice/f`, `voice/h` : annonces vocales enregistrées (voix Piper « siwis » et « upmc/pierre »).

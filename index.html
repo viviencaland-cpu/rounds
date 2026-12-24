@@ -827,12 +827,7 @@ summary{cursor:pointer;padding:12px 0;font-weight:700}
     <div class="vline"></div>
     <div id="again"></div>
     <h2 class="vtitle">Démarrage rapide</h2>
-    <div class="shortcuts">
-      <button id="toggleQuick" aria-expanded="false" aria-controls="quickPanel">Tabata</button>
-      <button id="roundGo" aria-expanded="false" aria-controls="roundPanel">Round</button>
-      <button id="libGo">Chrono</button>
-      <button data-reps id="quickReps">Répétitions</button>
-    </div>
+    <div id="wheel" role="group" aria-label="Démarrage rapide"></div>
     <div id="firstTip" hidden><span>Gardez l’écran allumé pour entendre les sons.</span><button class="lnk" id="tryBell">Tester</button><button id="hideTip" aria-label="Masquer ce conseil">×</button></div>
     <div class="quick" id="roundPanel" hidden>
       <div class="qt"><h2>Rounds</h2><span id="rdTotal"></span></div>
@@ -1039,6 +1034,7 @@ summary{cursor:pointer;padding:12px 0;font-weight:700}
 <script src="./coach.js"></script>
 <script src="./signature.js"></script>
 <script src="./round.js"></script>
+<script src="./wheel.js"></script>
 <script>
 {
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
@@ -1061,7 +1057,6 @@ star:'M12 2 15 9 22 9 17 14 18 21 12 17 6 21 7 14 2 9 9 9Z',
 check:'M5 12 10 17 20 6',
 box:'M6 15Q3 12 4 7Q5 3 9 3H14Q18 3 18 8V10Q22 8 21 12L18 16V21H6ZM6 16H18M13 13Q13 10 18 10',
 cycle:'M4 10Q6 3 12 4Q17 4 20 9M15 9H20V4M20 14Q18 21 12 20Q7 20 4 15M9 15H4V20',
-bell:'M6 16V11A6 6 0 0 1 18 11V16L19.5 18H4.5ZM10 20.5A2 2 0 0 0 14 20.5',
 }
 const icon=k=>`<svg viewBox="0 0 24 24" fill="${['play','pause','skip','prev','star'].includes(k)?'currentColor':'none'}" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><path d="${paths[k]}"/></svg>`
 const glove=`<svg class="art" viewBox="0 0 160 160" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><g transform="rotate(18 80 80)"><path fill="currentColor" fill-opacity=".09" d="M48 109C27 96 24 65 33 40C40 20 65 16 91 19Q123 23 119 61Q138 56 136 74C132 97 120 102 112 112L109 135Q77 145 47 132Z"/><path d="M119 61Q101 69 102 86Q92 82 90 70Q86 59 64 58M101 84Q104 96 92 103M48 109Q76 101 112 112M48 114Q76 107 111 117M49 129Q76 136 109 131M43 40Q51 26 76 26M40 48 39 58M71 117H89L86 128H68Z"/><path opacity=".5" d="M45 87Q48 98 68 103M82 61Q104 59 111 48M120 71Q128 67 128 74L124 83"/></g><path opacity=".25" d="M6 68 28 58M7 79 27 70M13 88 28 81M121 126 158 109M116 139 155 121"/></svg>`
@@ -1480,7 +1475,7 @@ function wkRow(w,i,full){
 }
 /* dernière utilisation de chaque séance, d'après l'historique (le plus récent en premier) */
 function lastUse(){const m={};for(const h of store.get('history',[])){const w=(h.id&&workouts.find(x=>x.id===h.id))||workouts.find(x=>x.name===h.name);if(w&&!(w.id in m))m[w.id]=h.t}return m}
-for(const [id,key] of Object.entries({toggleQuick:'bolt',roundGo:'bell',libGo:'timer',quickReps:'rep',newW:'plus',goalEdit:'set',lens:'search',filters:'set'})){
+for(const [id,key] of Object.entries({newW:'plus',goalEdit:'set',lens:'search',filters:'set'})){
   const el=$('#'+id);el.insertAdjacentHTML('afterbegin',glyph(key));
 }
 $$('#tabbar button').forEach((el,i)=>el.insertAdjacentHTML('afterbegin',glyph(['home','list','bars','set'][i])));
@@ -1490,13 +1485,12 @@ function togglePanel(button,panel){
   $(button).setAttribute('aria-expanded',String(!target.hidden));
   if(!target.hidden)target.scrollIntoView({block:'nearest'});
 }
-/* Un seul panneau de démarrage rapide ouvert à la fois.
-   Les éléments sont gardés ici : un raccourci retiré de l'accueil n'est plus dans la page. */
-const quickPanels=[[$('#roundGo'),$('#roundPanel')],[$('#toggleQuick'),$('#quickPanel')]];
-for(const [button,panel] of quickPanels)button.onclick=()=>{
-  for(const [b,p] of quickPanels){const open=p===panel&&p.hidden;p.hidden=!open;b.setAttribute('aria-expanded',String(open))}
-  if(!panel.hidden)panel.scrollIntoView({block:'nearest'});
-};
+/* un seul panneau de démarrage rapide ouvert à la fois */
+function quickPanel(id){
+  for(const p of $$('#roundPanel,#quickPanel'))p.hidden=p.id!==id||!p.hidden;
+  wheel.sync();
+  if(!$('#'+id).hidden)$('#'+id).scrollIntoView({block:'nearest',behavior:motionEnabled()?'smooth':'auto'});
+}
 $('#goalEdit').onclick=()=>togglePanel('#goalEdit','#goalSettings');
 $('#filters').onclick=()=>togglePanel('#filters','#limits');
 for(const el of $$('#query,#typeFilter,#durationFilter,#folderFilter'))el.addEventListener('input',()=>renderLists());
@@ -1533,7 +1527,7 @@ function renderLists(){
   $('#countLabel').textContent=L.length?pl(L.length,'séance'):'Aucune séance';
   $('#list').innerHTML=L.map(w=>wkRow(w,workouts.indexOf(w),true)).join('')||'<li class="hint">Aucun résultat. Essayez « Toutes » ou modifiez vos filtres.</li>';
   studio.decorate(L,lu,org);
-  renderAgain();studio.home();v29.week();
+  renderAgain();studio.home();wheel.draw();v29.week();
 }
 function renderAgain(){
   const h=store.get('history',[])[0],last=h&&replayOf(h);
@@ -1810,7 +1804,6 @@ $('#orgBtn').addEventListener('click',()=>{org=!org;renderLists()});
 $('#lSort').addEventListener('click',e=>{const b=e.target.closest('[data-v]');if(!b)return;settings.listSort=b.dataset.v;saveS();renderLists()});
 $('#again').addEventListener('click',e=>{const b=e.target.closest('[data-again]');if(!b)return;const h=store.get('history',[])[0],w=studio.hero(h&&replayOf(h))||workouts.find(x=>x.id===b.dataset.again)||quickW();start(w)});
 $('#qGo').addEventListener('click',()=>start(quickW()));
-$('#libGo').addEventListener('click',()=>start(libreW()));
 
 $('#rndW').addEventListener('click',()=>{draft=randomW();isNew=!workouts.some(w=>w.id===draft.id);renderEditor();show('edit')});
 $('#statsX').addEventListener('click',e=>{
@@ -2970,11 +2963,12 @@ try{if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hos
   navigator.serviceWorker.addEventListener('controllerchange',()=>{if(wantReload){wantReload=false;location.reload()}});
 }}catch(e){}
 
-const studio=createStudio({$,$$,getWorkouts:()=>workouts,getDraft:()=>draft,setDraft:w=>draft=w,settings,saveW,fix,uid,esc,glyph,I,toast,undoToast,openSheet,closeSheet,buildSegs,fmt,fmtLong,weekStart,dayKey,repAll,renderHome,renderLists,setTab,openEditor,editNew,renderEditor,updDraft,start,quickW,libreW,vnorm,segLabel});
+const studio=createStudio({quickPanel,openReps,$,$$,getWorkouts:()=>workouts,getDraft:()=>draft,setDraft:w=>draft=w,settings,saveW,fix,uid,esc,glyph,I,toast,undoToast,openSheet,closeSheet,buildSegs,fmt,fmtLong,weekStart,dayKey,repAll,renderHome,renderLists,setTab,openEditor,editNew,renderEditor,updDraft,start,quickW,libreW,vnorm,segLabel});
 const sport28=training({$,$$,esc,store,studio,openSheet,closeSheet,editNew,fix,start,renderHome,stopRun,settings,toast,fmtLong,dayKey,weekStart,repAll,run:()=>R,current:()=>draft,saveW,all:()=>workouts,uid});
 const v29=signature({$,$$,glyph,esc,settings,saveS,renderHome,applyTheme,studio,store,dayKey,weekStart,workouts:()=>workouts,fmtLong,toast,applyVol});
 const rc298=roundsCoach({$,esc,store,studio,settings,uid,fix,openSheet,closeSheet,editNew,openEditor,parseText,AI_PROMPT,copyText,start,saveW,all:()=>workouts,toast,renderHome,fmtLong,vnorm,glyph});
-const rounds40=roundTab({$,esc,store,fix,uid,glyph,I,pl,fmtLong,totalOf,tile,quickLabel,studio,all:()=>workouts,saveW,start,toast,openSheet,closeSheet,renderHome});
+const wheel=homeWheel({$,esc,glyph,keys:()=>studio.data().keys,info:studio.keyInfo,open:quickPanel,launch:studio.launchKey});
+const rounds40=roundTab({onRounds:wheel.rounds,$,esc,store,fix,uid,glyph,I,pl,fmtLong,totalOf,tile,quickLabel,studio,all:()=>workouts,saveW,start,toast,openSheet,closeSheet,renderHome});
 voicePanel();playIcon();renderHome();checkHash();spCallback();if(spOn())spRefresh();
 // Le guide reste disponible depuis les réglages.
 window.addEventListener('hashchange',checkHash);

@@ -1,4 +1,4 @@
-function createStudio({$,$$,getWorkouts,getDraft,setDraft,settings,saveW,fix,uid,esc,glyph,I,toast,undoToast,openSheet,closeSheet,buildSegs,fmt,fmtLong,weekStart,dayKey,repAll,renderHome,renderLists,setTab,openEditor,editNew,renderEditor,updDraft,start,quickW,libreW,vnorm,segLabel}){
+function createStudio({quickPanel,openReps,$,$$,getWorkouts,getDraft,setDraft,settings,saveW,fix,uid,esc,glyph,I,toast,undoToast,openSheet,closeSheet,buildSegs,fmt,fmtLong,weekStart,dayKey,repAll,renderHome,renderLists,setTab,openEditor,editNew,renderEditor,updDraft,start,quickW,libreW,vnorm,segLabel}){
 
 // V27 · personnalisation et bibliothèque
 const {store,kinds}=roundsCore;
@@ -27,11 +27,11 @@ const panel=(title,body)=>openSheet(`<div class="studio"><div class="srow"><b>${
 const total=w=>buildSegs(w).reduce((a,s)=>a+(isFinite(s.d)?s.d:s.estimate||0),0);
 const duration=w=>w.mode==='chrono'?'Libre':(w.mode==='mix'&&buildSegs(w).some(s=>!isFinite(s.d))?'≈ ':'')+fmtLong(total(w));
 const color=n=>palette[colors.indexOf(n)]||palette[0];
-const defaults=()=>({layout:'cards',sort:'manual',folders:[],exercise:[],plan:{},weekly:[],main:'last',keys:['tabata','chrono','reps'],modules:['main','keys','week','fav','reps','music','today','goal','records','numbers'],hidden:['goal','records','numbers'],compact:[]});
+const defaults=()=>({layout:'cards',sort:'manual',folders:[],exercise:[],plan:{},weekly:[],main:'last',keys:['tabata','chrono','reps'],modules:['keys','main','week','fav','reps','music','today','goal','records','numbers'],hidden:['goal','records','numbers'],compact:[]});
 let cfg;
 function restore(o){
   const d=defaults();
-  cfg={...d};
+  cfg={...d,wheel42:true};
   if(o&&typeof o==='object'){
     cfg.suggest298=!!o.suggest298;
     if(o.preferences298&&typeof o.preferences298==='object')cfg.preferences298={...o.preferences298};
@@ -41,6 +41,11 @@ function restore(o){
     for(const k of ['keys','modules','hidden','compact','weekly'])if(Array.isArray(o[k]))cfg[k]=o[k].map(v=>String(v||''));
     cfg.modules=[...new Set([...cfg.modules,...d.modules])].filter(k=>d.modules.includes(k));
     cfg.keys=d.keys.map((x,i)=>cfg.keys[i]||x);
+    // V42 : le cadran arrive en tête de l’accueil avec Tabata, Chrono libre et Reps. Ensuite, chacun garde ses choix.
+    if(!o.wheel42){
+      cfg.keys=d.keys;cfg.modules=['keys',...cfg.modules.filter(k=>k!=='keys')];
+      for(const k of ['hidden','compact'])cfg[k]=cfg[k].filter(x=>x!=='keys');
+    }
     for(const k of ['exercise','folders'])if(Array.isArray(o[k]))cfg[k]=o[k].filter(x=>x&&typeof x.name==='string');
     if(o.tones&&typeof o.tones==='object')cfg.tones={...o.tones};
     if(Array.isArray(o.favMoves))cfg.favMoves=o.favMoves.map(String);
@@ -158,22 +163,24 @@ function agenda(){
     ${btn('repeatWeek','Répéter cette semaine')}${btn('stopRepeat','Arrêter la répétition')}${btn('resetWeek','Rétablir la semaine type')}`);
   $$('[data-day]').forEach(el=>el.onchange=()=>{cfg.plan[dayKey(ds[+el.dataset.day])]=el.value;persist();renderHome();agenda()});
 }
-const labels={week:'Calendrier',main:'Carte principale',keys:'Raccourcis',fav:'Mes favoris',reps:'Répétitions du jour',music:'Musique',today:'Séance du jour',goal:'Objectif hebdomadaire',records:'Records personnels',numbers:'Statistiques rapides'};
+const labels={week:'Calendrier',main:'Carte principale',keys:'Démarrage rapide',fav:'Mes favoris',reps:'Répétitions du jour',music:'Musique',today:'Séance du jour',goal:'Objectif hebdomadaire',records:'Records personnels',numbers:'Statistiques rapides'};
 const keys={generator:'Coach',tabata:'Tabata',chrono:'Chrono',reps:'Répétitions',new:'Créer',random:'Au hasard',emom:'EMOM',amrap:'AMRAP',rest:'Récupération',week:'Planning'};
+// Noms courts du cadran ; le nom complet reste lu par VoiceOver.
+const shortKeys={chrono:'Chrono libre',reps:'REPS'};
+const keyInfo=k=>{const name={...keys,...special()}[k]||'Choisir';return {label:shortKeys[k]||name,name:k==='chrono'?'Chrono libre':name,icon:icons[k]||'list'}};
 const icons={generator:'cycle',tabata:'bolt',chrono:'timer',reps:'rep',new:'plus',random:'cycle',emom:'cycle',amrap:'timer',rest:'timer',week:'list'};
 const train=$('[data-tab=train].tab'),modules={};
 function moduleBox(k,nodes=[]){
   const el=document.createElement('div');el.dataset.module=k;nodes.forEach(n=>el.append(n));modules[k]=el;
 }
 moduleBox('main',[$('#again')]);
-moduleBox('keys',[$('.vtitle'),$('.shortcuts'),$('#firstTip'),$('#roundPanel'),$('#quickPanel')]);
+moduleBox('keys',[$('.vtitle'),$('#wheel'),$('#firstTip'),$('#roundPanel'),$('#quickPanel')]);
 moduleBox('fav',[$('#bestTitle').parentElement,$('#listTop')]);
 moduleBox('music',[$('#musH'),$('#mus')]);
 moduleBox('reps',[$('#repCard')]);
 for(const k of ['week','today','goal','records','numbers'])moduleBox(k);
 const zone=document.createElement('div');zone.id='homeModules';train.append(zone);zone.append(...Object.values(modules));
 train.insertAdjacentHTML('beforeend',`<div class="shelf bottomTools">${btn('custom','Personnaliser')}${btn('week','Ma semaine')}</div>`);
-const origKeys=[$('#toggleQuick'),$('#libGo'),$('#quickReps')],roundKey=$('#roundGo');
 const customChoices=()=>Object.fromEntries(all().map(w=>['w:'+w.id,w.name]));
 const special=()=>({...customChoices(),...Object.fromEntries(names().map(f=>['folder:'+f,'Dossier · '+f]))});
 const heroOptions={last:'Dernière séance',today:'Séance du jour',tabata:'Tabata rapide',chrono:'Chrono libre',reps:'Objectif de répétitions'};
@@ -181,7 +188,7 @@ function customize(){
   panel('Mon accueil',`<div class="shelf profiles">${['Boxeur','Musculation','Fitness','Minimaliste'].map((p,i)=>btn('profile'+i,p)).join('')}</div>
     <label class="sfield">Carte principale${select('heroChoice',{...heroOptions,...customChoices()},cfg.main)}</label>
     ${cfg.main==='reps'?input('Objectif quotidien','repGoal',cfg.repGoal||100,'number',9999):''}
-    <details><summary>Mes trois raccourcis</summary><p class="hint">Round reste toujours affiché, à côté de Chrono.</p>${cfg.keys.map((k,i)=>select('key'+i,{...keys,...special()},k)).join('')}</details>
+    <details><summary>Les boutons du cadran</summary><p class="hint">Round reste au centre.</p>${cfg.keys.map((k,i)=>`<label class="sfield">${['À gauche','À droite','En bas'][i]}${select('key'+i,{...keys,...special()},k)}</label>`).join('')}</details>
     <p class="hint">Déplacez les modules avec les poignées et choisissez leur taille.</p>
     ${cfg.modules.map((k,i)=>`<div class="srow moduleLine">${handle('module',i)}<label><input type="checkbox" data-module-check="${k}" ${cfg.hidden.includes(k)?'':'checked'}> ${labels[k]}</label><button class="sbtn" data-size="${k}">${cfg.compact.includes(k)?'Compact':'Standard'}</button></div>`).join('')}
     <div class="srow">${btn('resetHome','Réinitialiser')}<button class="tst" data-close>Terminé</button></div>`);
@@ -219,20 +226,14 @@ function launchKey(key){
   if(key==='new')return openEditor(null);
   if(key==='rest')return start(fix({id:'recovery',name:'Récupération',prep:0,mode:'mix',blocks:[{type:'rest',seconds:60}]}));
   if(key==='emom'||key==='amrap')return editNew({mode:key,name:key.toUpperCase(),exercises:[{name:'Exercice'}]});
-  const b=origKeys[['tabata','chrono','reps'].indexOf(key)];if(b)b.click();
+  if(key==='tabata')return quickPanel('quickPanel');
+  if(key==='chrono')return start(libreW());
+  if(key==='reps')return openReps();
 }
 function home(){
   const H=history().filter(h=>h.done),thisWeek=H.filter(h=>h.t>=weekStart());
   const reps=Object.values(repAll()[dayKey(Date.now())]||{}).reduce((a,b)=>a+b,0);
   const goal=cfg.repGoal||100;
-  const labelsKey={...keys,...special()};
-  const shortcuts=cfg.keys.map((k,i)=>{
-    const original=origKeys[['tabata','chrono','reps'].indexOf(k)];
-    if(original&&cfg.keys.indexOf(k)===i)return original;
-    const b=document.createElement('button');b.innerHTML=glyph(icons[k]||'list')+esc(labelsKey[k]||'Choisir');b.onclick=()=>launchKey(k);return b;
-  });
-  shortcuts.splice(Math.max(0,cfg.keys.indexOf('chrono')),0,roundKey);
-  $('.shortcuts').replaceChildren(...shortcuts);
   const current=today();
   const card=(title,val,action)=>`<button class="card homeMini" ${action}><small>${title}</small><strong>${esc(val)}</strong></button>`;
   modules.today.innerHTML=card('Aujourd’hui · '+when(new Date()),current?.name||(task(new Date())==='off'?'Repos':'Planifier une séance'),current?`data-launch="${esc(current.id)}"`:'data-do="week"');
@@ -617,7 +618,7 @@ document.addEventListener('click',e=>{
   if($('#edit').classList.contains('on'))editAction(a,i,j);
 });
 let longTouch;
-train.addEventListener('pointerdown',e=>{if(!e.target.closest('button,input,select'))longTouch=setTimeout(customize,720)});
+train.addEventListener('pointerdown',e=>{if(!e.target.closest('button,input,select,.wBtn'))longTouch=setTimeout(customize,720)});
 for(const type of ['pointermove','pointerup','pointercancel'])train.addEventListener(type,()=>clearTimeout(longTouch));
 window.addEventListener('pageshow',()=>{if($('#home').classList.contains('on'))renderHome()});
 function timerArt(name){
@@ -626,6 +627,6 @@ function timerArt(name){
   const move=base.find(b=>b.name.toLocaleLowerCase('fr')===key);
   return move?{html:movement29(move.name),note:move.note}:null;
 }
-return {catalog,task,library,timerArt,persist,home,hero,more,refine,decorate,editor,begin,clearDraft,saveChange,names,duration,restore:o=>{restore(o);persist()},data:()=>cfg};
+return {keyInfo,launchKey,catalog,task,library,timerArt,persist,home,hero,more,refine,decorate,editor,begin,clearDraft,saveChange,names,duration,restore:o=>{restore(o);persist()},data:()=>cfg};
 
 }

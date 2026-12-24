@@ -61,7 +61,7 @@
   #run[data-th=clair] #rReps{height:34px}
 }
 #home [hidden]{display:none!important}
-#home .vhead,.vgoal,.vhead.sub,.find,.feature .cta,.vlist li,.session,.shortcuts,.vweek,.vrecord,.vchart,#lSort,#limits:not([hidden]){display:flex;align-items:center}
+#home .vhead,.vgoal,.vhead.sub,.find,.feature .cta,.vlist li,.session,.vweek,.vrecord,.vchart,#lSort,#limits:not([hidden]){display:flex;align-items:center}
 #home .vhead{justify-content:space-between;min-height:67px;gap:8px}
 #home .vhead h1,#home .vhead h2,#home .vtitle{margin:0}
 #home .vhead h1{font:800 clamp(29px,9vw,35px)/1.1 var(--fT);letter-spacing:-.04em}
@@ -89,10 +89,7 @@
 [data-th=ring] #home .vtitle,[data-th=ring] #home .vhead.sub h2{font:700 23px 'Barlow Condensed';letter-spacing:0}
 #home .vtitle{margin:23px 0 12px}
 #home .vhead.sub{min-height:46px;margin:14px 0 3px}
-.shortcuts{gap:10px}
-.shortcuts button{flex:1;min-width:0;background:var(--sf);height:87px;display:grid;place-content:center;justify-items:center;gap:9px;font-weight:600;font-size:clamp(12px,3.8vw,15px);border-radius:18px}
-.shortcuts svg,.emblem svg{color:var(--link);width:26px;height:26px}
-.shortcuts button[aria-expanded=true]{box-shadow:inset 0 0 0 2px var(--acc)}
+.emblem svg{color:var(--link);width:26px;height:26px}
 .vlist{list-style:none;padding:0;margin:0}
 .vlist li{gap:4px;min-height:73px;border-bottom:1px solid var(--line)}
 .session{gap:13px;text-align:left;min-width:0;flex:1;min-height:72px;padding:8px 0}
@@ -272,7 +269,7 @@ button.moveRow{width:100%}
 #homeModules>[data-module]:not([hidden]){margin:12px 0}
 .homeMini{width:100%;padding:16px;text-align:left;color:var(--ink)}
 .homeMini strong{font:700 20px var(--fH)}
-.condensed .card,.condensed .feature,.condensed .shortcuts button{padding:9px;min-height:48px}
+.condensed .card,.condensed .feature{padding:9px;min-height:48px}
 .condensed small,.condensed .vtitle,.condensed .strip{display:none}
 .bottomTools{justify-content:center;padding:15px 0}
 .session{touch-action:pan-y}
@@ -330,7 +327,7 @@ button.moveRow{width:100%}
 [data-th=nuit] .feature{background:radial-gradient(circle at 85% 22%,#10382e,#0b0f10 60%)}
 [data-th=clair] .feature{background:white;color:var(--ink)}
 [data-th=clair] .feature :is(.art,small){color:var(--link)}
-[data-th=clair] :is(.card,.feature,.shortcuts button){box-shadow:0 6px 16px #13233308}
+[data-th=clair] :is(.card,.feature){box-shadow:0 6px 16px #13233308}
 .alt29{display:grid;place-items:center;opacity:.65}.alt29 svg{width:75%;height:75%;stroke-width:.7}
 #home [data-module=week] .vweek{margin-top:9px}
 .vweek button{display:grid;place-items:center;color:var(--mu);flex:1}
@@ -388,10 +385,13 @@ button.moveRow{width:100%}
 #run[data-clock=minimal] :is(#rPips,#rTotal,#rPrev,#rSkip,#rNote,#rCombo,.bar),#run[data-clock=minimal]:not(.manual) #rEx{display:none}
 #run[data-clock=minimal][data-th=ring]{background:var(--bg);color:var(--ink)}
 #run[data-clock=minimal][data-th=ring] #rPhase{color:var(--link)}
-#run.gloves :is(#rPrev,#rSkip,#openPlan,#rReps){display:none}
+/* le compteur de répétitions reste accessible avec les gants et en style Minimal */
+#run.gloves :is(#rPrev,#rSkip,#openPlan){display:none}
+#run.gloves .runTools{flex-wrap:wrap;row-gap:2px}
+#run.gloves .runTools #rReps{border-left:0}
 #run.gloves #rCombo{font-size:clamp(22px,6.6vw,36px);font-weight:700}
 #run.gloves #rPlay{width:min(35vw,130px);height:min(14vh,108px);border-radius:28px}
-#run.gloves .runTools:before{content:'Maintenir pour suspendre';font-size:14px}
+#run.gloves .runTools:before{content:'Maintenir pour suspendre';font-size:14px;flex:1 0 100%;text-align:center}
 #run.gloves.paused .runTools:before{content:'Toucher deux fois pour reprendre'}
 #run.final29 #rTime{text-shadow:0 0 20px currentColor}
 @media (orientation:portrait){
@@ -415,7 +415,8 @@ input,textarea,select{scroll-margin-block:90px}
 
 #run .dial svg{pointer-events:none}
 #run #ring{transition:none}
-#run[data-clock=minimal]:not(.manual):not(.amrap):not(.chrono) :is(#openPlan,#rReps){display:none}
+#run[data-clock=minimal]:not(.manual):not(.amrap):not(.chrono) #openPlan{display:none}
+#run[data-clock=minimal]:not(.manual):not(.amrap):not(.chrono) .runTools #rReps{border-left:0}
 #export29 summary{padding:9px;font-weight:650}#export29 label{padding:5px}
 #export29 input[type=checkbox]{width:17px;margin:0 6px 0 0;vertical-align:middle}
 #run[data-th=clair] .dial{color:var(--ink)}
@@ -449,8 +450,6 @@ input,textarea,select{scroll-margin-block:90px}
 #home [data-module=keys] .vtitle{margin:14px 0 9px}
 #home [data-module=fav] .vhead.sub{min-height:32px;margin-top:8px}
 #home [data-module=week] .vhead.sub{margin-top:12px}
-#home [data-module=keys] .shortcuts button{height:80px}
-#home [data-module=keys].condensed .shortcuts button{height:58px}
 #home [data-module=week] .vweek button{min-height:54px}
 #home #listTop .session .copy small{display:block}
 #run[data-th=clair].focused .pips{display:none}
@@ -662,8 +661,6 @@ input,textarea,select{scroll-margin-block:90px}
 #run.boxRound #rArt[data-count="5"] div:nth-child(n+3){flex-basis:30%}
 
 /* V40 · onglet Round de l’accueil */
-#home .shortcuts{gap:8px}
-#home .shortcuts button{font-size:clamp(11px,3.25vw,14px);padding:0 3px;overflow-wrap:anywhere}
 #roundPanel{scroll-margin-block:12px calc(var(--sb) + 85px)}
 .rdEx{margin-top:14px}
 .rdEx+.rdEx{padding-top:14px;border-top:1px solid var(--line2)}
@@ -679,3 +676,37 @@ input,textarea,select{scroll-margin-block:90px}
 [data-th=clair] .rdEx+.rdEx{border-color:#0002}
 #home .rdEx .qtile .lb{font-size:clamp(12px,3.4vw,14px)}
 #roundPanel .lnk.app{color:var(--link)}
+
+/* V42 · cadran de l’accueil */
+#wheel{--wTop:#26262d;--wLow:#15151a;--wEdge1:#ffffff33;--wEdge2:#ffffff12;--wHub1:#ffdb8a;--wHub2:#eeb548;--wHub3:#d99a2e;--wHubInk:#141210;
+  width:min(100%,348px);width:min(100%,348px,max(264px,100svh - 130px));aspect-ratio:1;margin:2px auto 6px;font-family:var(--fUI);touch-action:manipulation;user-select:none;-webkit-user-select:none}
+[data-th=nuit] #wheel{--wTop:#171c1d;--wLow:#0a0c0d;--wEdge1:#58f5bf55;--wEdge2:#58f5bf1c;--wHub1:#a4ffe0;--wHub2:#58f5bf;--wHub3:#2ed3a0;--wHubInk:#001711}
+[data-th=clair] #wheel{--wTop:#fff;--wLow:#f7f8fa;--wEdge1:#fff;--wEdge2:#dfe3e9;--wHub1:#ff8a5c;--wHub2:#e8602f;--wHub3:#cb4a1c;--wHubInk:#fff;filter:drop-shadow(0 7px 12px #13233314)}
+#wheel svg{display:block;width:100%;height:100%;overflow:visible}
+.wBtn{cursor:pointer;outline:none}
+.wBtn .wShape{fill:url(#wFill);stroke:url(#wEdge);stroke-width:1.25;transition:stroke .18s,filter .18s}
+.wBtn text{fill:var(--ink);font-weight:600;letter-spacing:.3px;pointer-events:none}
+.wIcon{color:var(--link);pointer-events:none}
+.wBtn[aria-expanded=true]:not(.wHub) .wShape{stroke:var(--acc);stroke-width:2}
+.wBtn:not(.wHub):active .wShape{filter:brightness(1.35)}
+[data-th=clair] .wBtn:not(.wHub):active .wShape{filter:brightness(.94)}
+.wBtn:focus-visible .wShape{stroke:var(--ink);stroke-width:3}
+.wGlow{fill:url(#wGlow);pointer-events:none}
+[data-th=clair] .wGlow{display:none}
+#wPips{fill:none;stroke:var(--wHub2);stroke-width:2.5;stroke-linecap:round;opacity:.75;pointer-events:none}
+.wHub{transform-box:view-box;transform-origin:50% 50%;transition:transform .16s ease-out}
+.wHub:active{transform:scale(.955)}
+.wHub .wShape{fill:url(#wHub);stroke:none}
+.wHub .wRound{fill:var(--wHubInk);font:400 43px var(--fT);letter-spacing:.4px}
+:is([data-th=nuit],[data-th=clair]) .wHub .wRound{font-weight:800;font-size:34px;letter-spacing:-.6px}
+.wPlay{fill:var(--wHubInk);transform-box:fill-box;transform-origin:50% 50%;transition:transform .22s ease-out}
+.wHub[aria-expanded=true] .wPlay{transform:rotate(90deg)}
+#home [data-module=keys].condensed #wheel{width:min(100%,264px)}
+@media(prefers-reduced-motion:no-preference){
+  html:not(.still) .wIntro #wSlots{transform-box:view-box;transform-origin:50% 50%;animation:wTurn .7s cubic-bezier(.2,.8,.25,1) both}
+  html:not(.still) .wIntro #roundGo{animation:wPop .5s .12s cubic-bezier(.2,.9,.3,1.25) both}
+  html:not(.still) .wIntro #wPips{animation:wFade .5s .45s ease-out both}
+}
+@keyframes wTurn{from{opacity:0;transform:rotate(-24deg) scale(.94)}}
+@keyframes wPop{from{opacity:0;transform:scale(.72)}}
+@keyframes wFade{from{opacity:0}}

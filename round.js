@@ -1,6 +1,6 @@
 /* Onglet Round de l’accueil : temps, récupération, nombre de rounds, et des exercices si on le souhaite.
    Chaque exercice garde ses propres réglages ; sa récupération s’applique aussi avant l’exercice suivant (restEach). */
-function roundTab({$,esc,store,fix,uid,glyph,I,pl,fmtLong,totalOf,tile,quickLabel,studio,all,saveW,start,toast,openSheet,closeSheet,renderHome}){
+function roundTab({onRounds,$,esc,store,fix,uid,glyph,I,pl,fmtLong,totalOf,tile,quickLabel,studio,all,saveW,start,toast,openSheet,closeSheet,renderHome}){
 const first={name:'',work:180,rest:60,rounds:5};
 const read=o=>fix({prep:10,exercises:[first],...(o&&typeof o==='object'?o:{}),id:'round',mode:'int',warm:0,cool:0,restEach:true});
 let state=read(store.get('round',null));
@@ -14,6 +14,7 @@ function workout(){
 function change(){
   store.set('round',state);
   const w=workout(),rounds=w.exercises.reduce((n,e)=>n+e.rounds,0)*w.cycles;
+  onRounds(rounds);
   $('#rdTotal').textContent=pl(rounds,'round')+' · '+fmtLong(totalOf(w));
   const same=$('#rdSame');
   if(same)same.hidden=!list().some(e=>['work','rest','rounds'].some(k=>e[k]!==list()[0][k]));
