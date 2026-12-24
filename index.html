@@ -1095,7 +1095,10 @@ const THEMES={ring:{name:'Ring',color:'#0E0E10'},nuit:{name:'Nuit',color:'#00000
 
 /* --- limites, formats --- */
 const LIM={work:[5,3600],rest:[0,3600],prep:[0,300],exRest:[0,3600],cycleRest:[0,3600],rounds:[1,99],cycles:[1,99],warm:[0,1800],cool:[0,1800],emomInt:[10,600],emomN:[1,99],amrapDur:[60,7200],weekGoal:[1,14]};
-const clampK=(k,v)=>{const [a,b]=LIM[k];return Math.min(b,Math.max(a,Math.round(+v)||0))};
+/* Tabata rapide et Chrono libre : au moins 10 s pour se mettre en place */
+const PREP_MIN=10;
+const limK=(k,scope)=>scope==='q'&&k==='prep'?[PREP_MIN,LIM.prep[1]]:LIM[k];
+const clampK=(k,v,scope)=>{const [a,b]=limK(k,scope);return Math.min(b,Math.max(a,Math.round(+v)||0))};
 const fmt=s=>{s=Math.max(0,Math.round(s));const h=Math.floor(s/3600),m=Math.floor(s%3600/60),r=String(s%60).padStart(2,'0');return h?`${h}:${String(m).padStart(2,'0')}:${r}`:`${m}:${r}`};
 /* espaces insécables : une durée ne se coupe jamais en fin de ligne (« 24 min 42 ») */
 const fmtS=s=>s<60?`${s}\u00a0s`:fmt(s);
@@ -1113,7 +1116,7 @@ const PRESETS=[
 const PRESETS2=[
   {name:'EMOM 10 minutes',mode:'emom',prep:10,emomInt:60,emomN:10,exercises:[{name:'Burpees'},{name:'Squats'}]},
   {name:'AMRAP 12 minutes',mode:'amrap',prep:10,amrapDur:720,exercises:[{name:'Pompes'},{name:'Squats'},{name:'Abdos'}]},
-  {name:'Chrono libre',mode:'chrono',prep:5,exercises:[{name:''}]}
+  {name:'Chrono libre',mode:'chrono',prep:PREP_MIN,exercises:[{name:''}]}
 ];
 function fix(w){
   w=JSON.parse(JSON.stringify(w&&typeof w==='object'?w:{}));
@@ -1141,8 +1144,11 @@ if(!store.get('presets2',0)){
   raw.forEach(w=>{if(w&&w.name==='Boxe 6 rounds')(w.exercises||[]).forEach(e=>{if(/sac de frappe/i.test(e.name||'')&&e.combos===undefined)e.combos=true})});
   raw.push(...PRESETS2.map(w=>({...w,id:uid()})));store.set('presets2',1);
 }
+if(!store.get('prep43',0)){
+  raw.forEach(w=>{if(w&&w.mode==='chrono'&&w.name==='Chrono libre'&&w.prep<PREP_MIN)w.prep=PREP_MIN});store.set('prep43',1);
+}
 let workouts=raw.map(fix);
-let quick=Object.assign({work:20,rest:10,rounds:8,prep:10},store.get('quick',{}));
+let quick=Object.assign({work:20,rest:10,rounds:8,prep:10},store.get('quick',{}));quick.prep=clampK('prep',quick.prep,'q');
 let settings=Object.assign({focusStyle:'sport',focusDelay:0,flip:false,motion:true,haptic:true,doubleTap:true,swipeSteps:true,swipePlan:true,holdLock:true,sound:true,wake:true,motiv:true,coach:'f',clap:true,tapPause:true,volBell:100,volVoice:100,weekGoal:3,theme:'ring',tts:false,count:false},store.get('settings',{}));
 if(!['off','low','normal','high'].includes(settings.talk))settings.talk=settings.voice===false?'off':'normal';
 if(!THEMES[settings.theme])settings.theme='ring';
@@ -1177,8 +1183,8 @@ function kindOf(w){
   const e=w.exercises,tab=e.length===1&&e[0].work===20&&e[0].rest===10;
   return {key:'int',tag:tab?'Tabata':'Intervalles',n:String(works),unit:'rounds',icon:'bars'};
 }
-/* séance libre : le chrono part tout de suite et le compteur de répétitions s'ouvre */
-const libreW=()=>fix({id:'libre',name:'Chrono libre',mode:'chrono',prep:0,exercises:[{name:''}]});
+/* séance libre : une préparation, puis le chrono monte jusqu'à l'arrêt */
+const libreW=()=>fix({id:'libre',name:'Chrono libre',mode:'chrono',prep:PREP_MIN,exercises:[{name:''}]});
 const quickW=()=>fix({id:'rapide',name:'Tabata rapide',prep:quick.prep,exercises:[{name:'Tabata',work:quick.work,rest:quick.rest,rounds:quick.rounds}]});
 
 /* --- valeurs réglables (steppers) et saisie manuelle --- */
@@ -1193,7 +1199,7 @@ function bump(btn,dir){
   setVal(st,nv);
 }
 function setVal(st,v){
-  const k=st.dataset.k,s=st.dataset.s;v=clampK(k.split('.').pop(),v);
+  const k=st.dataset.k,s=st.dataset.s;v=clampK(k.split('.').pop(),v,s);
   setP(scopeObj(s),k,v);st.querySelector('.val').textContent=(s==='q'||s==='r'?quickLabel:shown)(v,st.dataset.kind);
   if(s==='q'){store.set('quick',quick);updQuick()}else if(s==='r')rounds40.change();else if(s==='g'){saveS();updGoal();renderHeader()}else {studio.saveChange(k);updDraft()}
 }
@@ -1232,7 +1238,7 @@ function readWheels(){
 $('#wheelTime').onchange=readWheels;
 $('#inputMode').onclick=()=>switchPicker($('#wheelTime').hidden);
 function openPick(st){
-  pkSt=st;const k=st.dataset.k,last=k.split('.').pop(),time=st.dataset.kind==='time',v=getP(scopeObj(st.dataset.s),k),[mn,mx]=LIM[last];
+  pkSt=st;const k=st.dataset.k,last=k.split('.').pop(),time=st.dataset.kind==='time',v=getP(scopeObj(st.dataset.s),k),[mn,mx]=limK(last,st.dataset.s);
   $('#pkT').textContent=st.querySelector('.lb').textContent;
   $('#pick').classList.toggle('n',!time);
   $('#pkM').value=time?Math.floor(v/60):'';$('#pkS').value=time?v%60:v;
@@ -1758,7 +1764,7 @@ $('#rp').addEventListener('click',e=>{
   const b=e.target.closest('button');if(!b)return;
   if(b.dataset.rp)repAdd(+b.dataset.rp);
   else if(b.id==='rpP')$('#rPlay').click();
-  else if(b.id==='rpK'){if(R&&(R.mode==='chrono'||R.i>=R.segs.length-1))closeReps();$('#rSkip').click()}
+  else if(b.id==='rpK'){if(R&&(R.segs[R.i].chrono||R.i>=R.segs.length-1))closeReps();$('#rSkip').click()}
   else if(b.id==='rpZero')repAdd(-Number($('#rpC').textContent));
   else if(b.id==='rpU'){const u=rpUndo.pop();if(u)repWrite(u.n,-u.k,u.day)}
   else if('rnew' in b.dataset){$('#rpNew').hidden=false;$('#rpI').value='';$('#rpI').focus()}
@@ -1894,7 +1900,7 @@ function applyImport(o){
     if(['f','h'].includes(s.coach))settings.coach=s.coach;if(TALK[s.talk])settings.talk=s.talk;if(THEMES[s.theme])settings.theme=s.theme;
     ['volBell','volVoice'].forEach(k=>{if(isFinite(+s[k]))settings[k]=Math.min(200,Math.max(0,+s[k]))});
     if(isFinite(+s.weekGoal))settings.weekGoal=clampK('weekGoal',s.weekGoal);saveS();applyTheme();}
-  if(o.quick&&typeof o.quick==='object'){['work','rest','rounds','prep'].forEach(k=>{if(isFinite(+o.quick[k]))quick[k]=clampK(k,o.quick[k])});store.set('quick',quick)}
+  if(o.quick&&typeof o.quick==='object'){['work','rest','rounds','prep'].forEach(k=>{if(isFinite(+o.quick[k]))quick[k]=clampK(k,o.quick[k],'q')});store.set('quick',quick)}
   if(o.round)rounds40.restore(o.round);
   renderHome();return n;
 }
@@ -2577,7 +2583,7 @@ function start(w,opt={}){
   const edits=Array.isArray(rs?.edits)?rs.edits:[];
   const segs=roundsCore.restoredSteps(w,edits);if(!segs.length)return;
   const after=[];let acc=0;for(let i=segs.length-1;i>=0;i--){after[i]=acc;acc+=isFinite(segs[i].d)?segs[i].d:0}
-  R={w,segs,edits,mixedEffort:rs?.mixedEffort||0,seriesId:rs?.seriesId||Date.now(),restTime:rs?.restTime||0,calls:rs?.calls||0,manual:segs.some(x=>!isFinite(x.d)&&!x.chrono),effort:new Map(rs?.effort||[]),activeAt:Date.now(),after,total:acc,i:0,quote,motiv,mode:w.mode,theme:w.theme||settings.theme,start:Date.now(),paused:false,pausedAt:0,beep:-1,last:{},cues:{},nextCombo:3,amrap:0,laps:[],act:0,runAt:Date.now(),pre:-1,reps:{},repMap:{}};rpUndo=[];
+  R={w,segs,edits,mixedEffort:rs?.mixedEffort||0,seriesId:rs?.seriesId||Date.now(),restTime:rs?.restTime||0,prepTime:rs?.prepTime||0,calls:rs?.calls||0,manual:segs.some(x=>!isFinite(x.d)&&!x.chrono),effort:new Map(rs?.effort||[]),activeAt:Date.now(),after,total:acc,i:0,quote,motiv,mode:w.mode,theme:w.theme||settings.theme,start:Date.now(),paused:false,pausedAt:0,beep:-1,last:{},cues:{},nextCombo:3,amrap:0,laps:[],act:0,runAt:Date.now(),pre:-1,reps:{},repMap:{}};rpUndo=[];
   if(rs){R.i=Math.min(Math.max(0,rs.i|0),segs.length-1);R.start=Date.now()-Math.max(0,+rs.el||0)*1000;R.amrap=rs.amrap|0;R.laps=Array.isArray(rs.laps)?rs.laps:[];R.paused=true;R.pausedAt=Date.now();R.act=Math.max(0,+rs.act||0);R.reps={...rs.reps};R.repMap={...rs.repMap}}
   const run=$('#run');run.dataset.th=R.theme;run.dataset.clock=v29.style(R.theme);run.classList.toggle('gloves',!!settings.gloves);
   resetControls();run.classList.toggle('flipped',!!settings.flip);run.dataset.focus=settings.focusStyle;
@@ -2585,7 +2591,7 @@ function start(w,opt={}){
   if(R.theme==='clair')$('#run .lower').prepend($('#run .info'));
   else $('#run .hero').append($('#run .info'));
   run.classList.toggle('amrap',w.mode==='amrap');run.classList.toggle('chrono',w.mode==='chrono');run.classList.toggle('paused',R.paused);
-  $('#rPrev').innerHTML=w.mode==='chrono'?I.flag:I.prev;$('#rPrev').setAttribute('aria-label',w.mode==='chrono'?'Noter un tour':'Précédent');
+
   $('#rSkip').innerHTML=w.mode==='chrono'?I.stop:I.next;$('#rSkip').setAttribute('aria-label',w.mode==='chrono'?'Terminer':'Suivant');
   $('#rName').removeAttribute('role');$('#rName').textContent=w.name;$('#rDone').classList.remove('on');$('#rSheet').classList.remove('on');
   closeReps();buildTimeline();show('run');enter(true);playIcon();
@@ -2662,6 +2668,7 @@ function enter(quiet){
   const s=R.segs[R.i],nx=R.segs[R.i+1],nw=nextWork(R.i);
   $('#rSkip').innerHTML=!nx||s.chrono?I.stop:I.next;
   $('#rSkip').setAttribute('aria-label',!nx||s.chrono?'Terminer':'Suivant');playIcon();
+  $('#rPrev').innerHTML=s.chrono?I.flag:I.prev;$('#rPrev').setAttribute('aria-label',s.chrono?'Noter un tour':'Précédent');
   R.beep=-1;R.cues={};R.nextCombo=3;
   const run=$('#run');run.dataset.ph=s.t;run.classList.remove('cmb');
   run.classList.toggle('amrap',!!s.amrap);
@@ -2835,6 +2842,7 @@ function playIcon(){const p=!R||R.paused;$('#rPlay').innerHTML=p?I.play:I.pause;
   $('#rpP').innerHTML=$('#rPlay').innerHTML;$('#rpP').setAttribute('aria-label',p?'Reprendre':'Pause');$('#rpK').innerHTML=$('#rSkip').innerHTML;$('#rpK').setAttribute('aria-label',$('#rSkip').getAttribute('aria-label'))}
 function trackEffort(step,seconds,completed=false){
   if(step?.amrap&&R.mode==='mix')R.mixedEffort=(R.mixedEffort||0)+Math.max(0,Math.min(seconds,step.d));
+  if(step?.t==='prep')R.prepTime+=Math.max(0,Math.min(seconds,step.d));
   if(step?.t==='rest')R.restTime+=Math.max(0,Math.min(seconds,step.d));
   if(step?.t!=='work'||step.chrono||step.amrap||seconds<=0&&!completed)return;
   const entry=R.effort.get(step.name)||{t:0,n:0};
@@ -2849,9 +2857,11 @@ function completedRounds(){
 }
 function jump(i){if(!R||R.done||!R.segs[i])return;trackEffort(R.segs[R.i],elNow());hush();R.pre=-1;R.i=i;R.start=now();enter(R.paused);tick();snap()}
 /* reprise après fermeture de l'app : position enregistrée toutes les 2 s */
-function snap(){if(!R||R.done)return;R.snapAt=Date.now();store.set('resume',{w:R.w,mixedEffort:R.mixedEffort,seriesId:R.seriesId,calls:R.calls,restTime:R.restTime,edits:R.edits,effort:[...R.effort],motiv:R.motiv,i:R.i,el:Math.max(0,elNow()),amrap:R.amrap,laps:R.laps,act:actNow(),reps:R.reps,repMap:R.repMap,at:Date.now()})}
+function snap(){if(!R||R.done)return;R.snapAt=Date.now();store.set('resume',{w:R.w,mixedEffort:R.mixedEffort,seriesId:R.seriesId,calls:R.calls,restTime:R.restTime,prepTime:R.prepTime,edits:R.edits,effort:[...R.effort],motiv:R.motiv,i:R.i,el:Math.max(0,elNow()),amrap:R.amrap,laps:R.laps,act:actNow(),reps:R.reps,repMap:R.repMap,at:Date.now()})}
 /* temps réellement passé en séance (hors pauses) : « Suivant » ne le gonfle pas */
 const actNow=()=>R.act+(R.paused||R.done?0:(Date.now()-R.runAt)/1000);
+/* durée à afficher et à enregistrer : un chrono libre commence après la préparation */
+const sessionTime=()=>R.mode!=='chrono'?actNow():R.segs[R.i]?.t==='prep'?0:Math.max(0,actNow()-R.prepTime);
 function elapsedDone(){
   const s=R.segs[R.i];if(!s)return R.total;
   if(!isFinite(s.d))return elNow();
@@ -2862,7 +2872,7 @@ function record(done,dur){
   const en={t:Date.now(),id:R.w.id,name:R.w.name,mode:R.mode,dur:Math.round(dur),rounds:R.mode==='amrap'?R.amrap:R.mode==='chrono'?R.laps.length:completedRounds(),done};
   if(Object.keys(R.reps).length)en.reps={...R.reps};
   en.rest=Math.min(en.dur,Math.round(R.restTime));en.sport=sport28.discipline(R.w);
-  en.effort=['chrono','amrap'].includes(R.mode)?Math.max(0,en.dur-R.w.prep):Math.min(en.dur,Math.round((R.mixedEffort||0)+[...R.effort.values()].reduce((s,x)=>s+x.t,0)));
+  en.effort=R.mode==='chrono'?en.dur:R.mode==='amrap'?Math.max(0,en.dur-R.w.prep):Math.min(en.dur,Math.round((R.mixedEffort||0)+[...R.effort.values()].reduce((s,x)=>s+x.t,0)));
   en.session=R.w;H.unshift(en);
   // Conserver les programmes complets des vingt résultats visibles.
   if(H[20])delete H[20].session;
@@ -2874,7 +2884,7 @@ function record(done,dur){
 }
 function finish(){hush();
   trackEffort(R.segs[R.i],elNow());
-  const dur=Math.round(actNow());R.act=dur;
+  const dur=Math.round(sessionTime());R.act=dur;
   R.done=true;resetControls();clearInterval(iv);wake(false);store.set('resume',null);paintEdge();
   /* comptée comme terminée seulement si au moins 80 % du temps prévu a été réellement fait (le chrono libre compte toujours) */
   const ok=R.mode==='chrono'||(R.manual&&R.i>=R.segs.length&&completedRounds()>=R.segs.filter(s=>s.t==='work'&&!s.amrap).length)||(!R.manual&&dur>=R.total*.8);
@@ -2913,7 +2923,7 @@ function finish(){hush();
   $('#rDone').classList.add('on');
 }
 function stopRun(){
-  if(R&&!R.done){const d=actNow();if(d>=60)record(false,d)}
+  if(R&&!R.done){const d=sessionTime();if(d>=60)record(false,d)}
   resetControls();clearInterval(iv);wake(false);hush();R=null;closeReps();rpUndo=[];paintEdge();store.set('resume',null);$('#run').classList.remove('paused','cmb');show('home');
 }
 function lap(){const el=elNow();R.laps.push(el);SND.tick();txt('#rRound',`Tour ${R.laps.length}`);txt('#rNext',lapTxt());snap()}
@@ -2933,7 +2943,7 @@ $('#rSkip').addEventListener('click',()=>{if(!R||R.done)return;if(R.segs[R.i].ta
 $('#rPrev').addEventListener('click',()=>{if(!R||R.done)return;if(R.segs[R.i].chrono){if(!R.paused)lap();return}jump(elNow()>2||R.i===0?R.i:R.i-1)});
 $('#rPlus').addEventListener('click',()=>{if(!R||R.done)return;R.amrap++;SND.tick();txt('#rRound',`Tours : ${R.amrap}`);if(R.amrap<=120)sayL(2,String(R.amrap));snap()});
 $('#rMinus').addEventListener('click',()=>{if(!R||R.done)return;R.amrap=Math.max(0,R.amrap-1);txt('#rRound',`Tours : ${R.amrap}`);snap()});
-$('#rClose').addEventListener('click',()=>{if(!R)return show('home');if(R.done)return stopRun();closeReps();R.wasRunning=!R.paused;setPaused(true);if(R.done)return;$('#stopInfo').textContent=actNow()>=60?'Cette séance sera enregistrée comme interrompue, hors objectif.':'Avant une minute, la séance ne figure pas dans l’historique.';$('#rSheet').classList.add('on')});
+$('#rClose').addEventListener('click',()=>{if(!R)return show('home');if(R.done)return stopRun();closeReps();R.wasRunning=!R.paused;setPaused(true);if(R.done)return;$('#stopInfo').textContent=sessionTime()>=60?'Cette séance sera enregistrée comme interrompue, hors objectif.':'Avant une minute, la séance ne figure pas dans l’historique.';$('#rSheet').classList.add('on')});
 $('#rResume').addEventListener('click',()=>{$('#rSheet').classList.remove('on');if(R.wasRunning)setPaused(false)});
 $('#rStop').addEventListener('click',stopRun);
 $('#rAdd').addEventListener('click',()=>adjustTime(10));

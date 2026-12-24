@@ -175,6 +175,18 @@ async function test(){
       await p.evaluate(()=>stopRun());
     }
     await p.evaluate(()=>localStorage.clear());await p.reload();await p.waitForLoadState('networkidle');
+    // Chrono libre : 10 s de préparation, qui ne comptent pas dans la durée. Les anciens réglages plus courts remontent à 10 s.
+    await p.evaluate(()=>{const w=store.get('workouts',[]);w.find(x=>x.name==='Chrono libre').prep=5;store.set('workouts',w);store.set('prep43',0);store.set('quick',{prep:0})});
+    await p.reload();await p.waitForLoadState('networkidle');
+    assert.deepEqual(await p.evaluate(()=>[store.get('workouts',[]).find(x=>x.name==='Chrono libre').prep,quickW().prep]),[10,10]);
+    await wheelKey(p,'chrono');
+    assert.deepEqual(await p.evaluate(()=>R.segs.map(s=>s.t+(isFinite(s.d)?s.d:''))),['prep10','work']);
+    assert.equal(await p.getAttribute('#rPrev','aria-label'),'Précédent');
+    await p.evaluate(()=>{R.start-=10000;R.runAt-=10000});
+    await p.waitForFunction(()=>R.i===1);assert.equal(await p.getAttribute('#rPrev','aria-label'),'Noter un tour');
+    await p.evaluate(()=>{R.start-=300000;R.runAt-=300000});await p.click('#rSkip');
+    assert.match(await p.textContent('#rDoneTxt'),/^Chrono libre · 5:0[0-3]$/);
+    await p.evaluate(()=>{stopRun();localStorage.clear()});await p.reload();await p.waitForLoadState('networkidle');
     // Onglet Round : réglages simples, puis récupération propre à chaque exercice.
     await p.click('#roundGo');await check('round');
     await p.click('[data-k="exercises.0.work"]');await p.click('#pkC [data-x="120"]');
@@ -191,8 +203,11 @@ async function test(){
     if(!await p.isVisible('#wheelS'))await p.click('#inputMode');
     await p.selectOption('#wheelS','12');await p.click('#pkOk');
     assert.equal(await p.textContent('#prepValue'),'12 s');
-    await p.click('#prepValue');await p.click('#pkC [data-x="0"]');
-    assert.equal((await p.textContent('#qTotal')).replaceAll('\u00a0',' '),'3 min 50');
+    // Tabata garde au moins 10 s de préparation, avec les raccourcis comme avec les roulettes.
+    await p.click('#prepValue');assert.equal(await p.locator('#pkC [data-x="0"],#pkC [data-x="5"]').count(),0);
+    if(!await p.isVisible('#wheelS'))await p.click('#inputMode');
+    await p.selectOption('#wheelS','5');await p.click('#pkOk');assert.equal(await p.textContent('#prepValue'),'10 s');
+    assert.equal((await p.textContent('#qTotal')).replaceAll('\u00a0',' '),'4 min');
     await p.click('#prepValue');await p.click('#pkC [data-x="10"]');
     assert.deepEqual(await p.evaluate(()=>[0,5,10,12,20].map(prep=>totalOf({...quickW(),prep}))),[230,235,240,242,250]);
     await p.click('#qGo');

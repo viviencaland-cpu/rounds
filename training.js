@@ -121,7 +121,7 @@ function summary(r,ok){
  const h=hist().find(x=>x.t===r.recT)||{},prev=hist().find(x=>x.done&&x.id===r.w.id&&x.t!==r.recT);
  const delta=prev?r.act-prev.dur:0;
  const parts=['Effort '+fmtLong(h.effort||0),'Repos '+fmtLong(h.rest||0),total(r)+' reps'];
- if(!r.manual&&r.total)parts.push('Durée réalisée '+Math.min(100,Math.round(r.act/r.total*100))+' %');
+ if(!r.manual&&r.mode!=='chrono'&&r.total)parts.push('Durée réalisée '+Math.min(100,Math.round(r.act/r.total*100))+' %');
  if(prev)parts.push('Dernière fois '+(delta<0?'−':'+')+fmtLong(Math.abs(delta))+' · '+(total(r)-total(prev)>=0?'+':'')+(total(r)-total(prev))+' reps');
  if(prev&&total(r)>Math.max(...hist().filter(x=>x.done&&x.id===r.w.id&&x.t!==r.recT).map(total)))parts.push('Record de répétitions');
  $('#extra28 p').textContent=parts.join(' · ');
