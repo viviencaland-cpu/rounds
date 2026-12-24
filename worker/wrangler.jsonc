@@ -15,5 +15,21 @@
         "period": 60
       }
     }
+  ],
+  "durable_objects": {
+    "bindings": [
+      {
+        "name": "METER",
+        "class_name": "Meter"
+      }
+    ]
+  },
+  "migrations": [
+    {
+      "tag": "v301",
+      "new_sqlite_classes": [
+        "Meter"
+      ]
+    }
   ]
 }

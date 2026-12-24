@@ -28,7 +28,7 @@ function begin(){
 }
 const examples=['30 min de muay-thaï au sac avec low kicks et genoux','5 rounds de 3 min avec 1 min de repos','100 pompes en plusieurs séries','20 min de cardio sans saut','10 min d’abdos','15 min de HIIT sans matériel'];
 function landing(){
- show('Rounds Coach',`<h3>Quelle séance veux-tu faire ?</h3><textarea class="spin" id="wish" rows="3" maxlength="600" placeholder="Ex. 20 minutes de boxe au sac">${esc(text)}</textarea><div class="shelf">${examples.map((x,i)=>btn('example'+i,['Muay-thaï','5 rounds','100 pompes','Sans saut','Abdos','HIIT'][i])).join('')}</div>${btn('cloudAI','Demander à l’IA','btn')}${btn('interpret','Créer en local','btn alt')}${btn('step1','Me laisser guider →','btn alt')}<p class="hint">Le mode local utilise des mots-clés et fonctionne hors ligne. Vérifie les choix avant de démarrer.</p>${btn('import','Importer un texte ou utiliser ChatGPT','lnk')}`,'menu');
+ show('Rounds Coach',`<h3>Quelle séance veux-tu faire ?</h3><textarea class="spin" id="wish" rows="3" maxlength="600" placeholder="Boxe 3 min, pompes 45 s, squats 45 s">${esc(text)}</textarea><div class="shelf">${examples.map((x,i)=>btn('example'+i,['Muay-thaï','5 rounds','100 pompes','Sans saut','Abdos','HIIT'][i])).join('')}</div>${btn('cloudAI','Demander à l’IA','btn')}${btn('interpret','Créer en local','btn alt')}${btn('step1','Me laisser guider →','btn alt')}<p class="hint">Pour un circuit local, écris par exemple « 3 tours : boxe 3 min, pompes 45 s, squats 45 s, repos 15 s ». Vérifie les choix avant de démarrer.</p>${btn('import','Importer un texte ou utiliser Claude ou ChatGPT','lnk')}`,'menu');
 }
 const combat=()=>sports.indexOf(p.sport)<2;
 function wizard(n){
@@ -45,6 +45,35 @@ function wizard(n){
  ][n-1];
  show(`Rounds Coach · ${n}/4`,`<progress max="4" value="${n}"></progress>${body}${btn(n===4?'generate':'step'+(n+1),n===4?'Générer ma séance':'Continuer →','btn')}`,n===1?'home':'step'+(n-1));
 }
+ // Lecture locale d’une liste ordonnée de mouvements chronométrés.
+ function timedMix(request){
+  const s=norm(request);
+  if(!/boxe|muay|kickboxing/.test(s))return false;
+  const names=new Map(studio.library().filter(x=>x.group!=='Boxe').map(x=>[norm(x.name),x.name]));
+  for(const [a,b] of Object.entries({pompes:'Pompes classiques',pompe:'Pompes classiques',squat:'Squats',boxe:'Boxe dynamique','boxe dynamique':'Boxe dynamique','boxe libre':'Boxe libre','boxe anglaise':'Boxe dynamique','muay thai':'Boxe dynamique',kickboxing:'Boxe dynamique'}))names.set(a,b);
+  const pattern=[...names.keys()].filter(Boolean).sort((a,b)=>b.length-a.length).join('|');
+  const matches=[...s.matchAll(new RegExp('(?:^| )('+pattern+') (?:de )?(\\d+) *(min\\w*|s\\w*)\\b','g'))];
+  if(!matches.some(m=>names.get(m[1]).startsWith('Boxe ')))return false;
+  const duration=m=>+m[2]*(m[3].startsWith('min')?60:1);
+  const rate=+(s.match(/toutes les (\d+) *s/)?.[1]||8);
+  const rest=+(s.match(/repos (?:de )?(\d+) *s/)?.[1]??15);
+  const cycles=+(s.match(/(\d+) tours?\b/)?.[1]||1);
+  const cycleRest=+(s.match(/(?:entre (?:les )?tours|repos entre (?:les )?tours) (\d+) *s/)?.[1]??rest);
+  const exercises=matches.map(m=>{
+   const name=names.get(m[1]),work=duration(m);
+   check(work>=5&&work<=3600,'Utilise des efforts de 5 à 3 600 secondes.');
+   if(!name.startsWith('Boxe '))return {name,work};
+   const moves=RoundsExpert.techniques.slice(0,/muay/.test(m[1])?19:/kickboxing/.test(m[1])?13:8);
+   const asked=moves.filter(x=>s.includes(norm(x))&&!s.includes('sans '+norm(x)));
+   const boxing=RoundsExpert.boxing({mode:name==='Boxe libre'?'free':'coach',moves:asked.length>=2?asked:moves.slice(0,6).filter(x=>!s.includes('sans '+norm(x))),rate,level:/debutant/.test(s)?1:/avance/.test(s)?3:2});
+   check(boxing,'Choisis une cadence de 4 à 30 secondes.');
+   return {name,work,boxing};
+  });
+  check(exercises.length<=50&&cycles>=1&&cycles<=99&&rest<=3600&&cycleRest<=3600,'Vérifie le nombre de tours et les repos.');
+  plan=fix({id:uid(),name:'Circuit · Boxe',prep:0,cycles,exRest:rest,cycleRest,exercises});
+  external=true;return true;
+ }
+
 function interpret(){
  const s=norm(text),find=re=>+(s.match(re)?.[1]||0);
  const total=find(/(\d+) (?:pompes?|squats?|burpees?|tractions?)/),n=find(/(\d+) (?:rounds?|series?|tours?)\b/);
@@ -136,6 +165,14 @@ function preview(){
  const lines=steps.map(s=>{
  const name=s.t==='work'?s.name:({prep:'Préparation',warm:'Échauffement',rest:'Repos',cool:'Retour au calme'})[s.t];
  const i=s.t==='work'?index++:-1;
+ if(i>=0&&s.boxing){
+  const b=s.boxing;
+  return `<details class="tech301" ${i===0?'open':''}><summary><span class="rcLine work"><span>${esc(name)}</span><strong>${fmtLong(s.d)}</strong></span><span class="flow301">${b.lines.length?b.lines.length+' séquences · toutes les '+b.rate+' s':'Boxe libre'}</span></summary>${b.lines.map(x=>'<div>'+esc(x)+'</div>').join('')}</details>`;
+ }
+ if(i>=0&&s.expert){
+  const x=s.expert;
+  return `<details class="tech301" ${i===0?'open':''}><summary><span class="rcLine work"><small>${String(i+1).padStart(2,'0')}</small><span>${esc(name)}</span><strong>${s.target?'× '+s.target:fmtLong(s.d)}</strong></span><span class="flow301">${esc(x.combo)}</span></summary><div><b>Conseils du coach</b><ul>${x.tips.map(t=>'<li>'+esc(t)+'</li>').join('')}</ul><small>Intensité indicative · ${x.intensity} %${s.target?' · '+fmtLong(s.estimate)+' estimées':''}</small><progress max="100" value="${x.intensity}"></progress></div></details>`
+ }
  return `<div class="rcLine ${s.t}">${i>=0?'<small>'+String(i+1).padStart(2,'0')+'</small>':''}<span>${esc(name||'Exercice')}</span><strong>${s.target?'× '+s.target:fmtLong(s.d)}</strong>${i>=0&&!external?btn('item'+i,'›','ib'):''}</div>`
  }).join('');
  const details=external==='cloudAI'?'IA · vérifie la séance':external?'Import · vérifie les durées et les exercices':`${esc(p.gear)} · ${esc(p.power)}${p.kg?' · '+p.kg+' kg':''}${!p.jump?' · Sans saut':''}`;
@@ -143,6 +180,8 @@ function preview(){
  <div class="srow">${btn('go','Démarrer','btn')}${btn('save','Enregistrer')}</div>
  <div class="shelf">${external==='cloudAI'?btn('revise','Ajuster avec l’IA'):''}${btn('edit','Modifier les blocs')}${external?'':btn('again','Autre séance')+btn('step2','Critères')}</div>
  ${external?'':`<details id="rcTune"><summary>Ajuster ma séance</summary><div class="shelf">${['+ 5 min','− 5 min','Plus intense','Plus facile','Plus de repos','Moins de repos','Changer les exercices','Ajouter un échauffement'].map((l,i)=>btn('adjust'+i,l)).join('')}</div><input id="command" class="spin" placeholder="Ex. Ajoute deux rounds" aria-label="Modification">${btn('apply','Appliquer')}</details>`}
+ ${external==='cloudAI'&&issues.length?'<div class="rcHero"><b>À vérifier avant de démarrer</b><p>'+issues.map(esc).join('<br>')+'</p></div>':''}
+ ${external&&steps.some(s=>s.expert)?'<p class="hint">Touche une fiche pour lire les conseils. Pour les entendre, active la voix de l’iPhone, les annonces des exercices et le niveau normal ou élevé.</p>':''}
  ${lines}${external?'':`<p class="hint">Touche un effort pour modifier son contenu. Les séries en répétitions se valident manuellement.</p>${btn('remember','Préférences et suggestion du jour','lnk')}`}`,external===true?'import':'home');
 }
 const restNow=()=>plan.blocks.find(b=>b.type==='circuit').rest;
@@ -184,29 +223,42 @@ function adjust(a){
 function importView(){
  show('Importer une séance',`<label class="sfield">Colle une séance ou une réponse IA<textarea class="spin" id="paste298" rows="5" placeholder="Squats 40 s&#10;Repos 20 s&#10;Pompes 30 s"></textarea></label>
  <label class="filebtn">Ouvrir un fichier texte ou JSON<input type="file" id="file298" accept=".txt,.json,text/plain,application/json"></label>${btn('parse','Vérifier la séance','btn')}
- <details><summary>Préparer une demande pour ChatGPT</summary><p>1. Décris la séance et copie la consigne.</p><textarea class="spin" id="wish" rows="3">${esc(text)}</textarea>${btn('copy','Copier la consigne')}<p>2. Ouvre ChatGPT, colle la consigne et envoie-la.</p><a class="lnk" target="_blank" rel="noopener noreferrer" href="https://chatgpt.com/">Ouvrir ChatGPT ↗</a><p>3. Copie la réponse ici, puis vérifie la séance. Aucune donnée n’est envoyée automatiquement.</p></details>${btn('backup','Importer une sauvegarde Rounds','lnk')}`,'menu');
+ <details><summary>Préparer une demande pour Claude ou ChatGPT</summary><p>1. Décris ton circuit dans l’ordre. Précise les repos, les techniques et la cadence des enchaînements.</p><textarea class="spin" id="wish" rows="3" placeholder="3 tours : boxe dynamique 3 min, pompes 45 s, squats 45 s. Repos 15 s. Change toutes les 8 s.">${esc(text)}</textarea>${btn('copy','Copier la consigne')}<p>2. Ouvre ton assistant, colle la consigne et envoie-la.</p><a class="lnk" target="_blank" rel="noopener noreferrer" href="https://claude.ai/new">Ouvrir Claude ↗</a><a class="lnk" target="_blank" rel="noopener noreferrer" href="https://chatgpt.com/">Ouvrir ChatGPT ↗</a><p>3. Copie la réponse ici, puis vérifie la séance. Aucune donnée n’est envoyée automatiquement.</p></details>${btn('backup','Importer une sauvegarde Rounds','lnk')}`,'menu');
  $('#file298').onchange=async e=>{const f=e.target.files[0];if(!f)return;if(f.size>1000000)return warn('Fichier trop volumineux.');try{const box=$('#paste298');box.value=await f.text()}catch{warn('Fichier illisible.')}};
 }
-let cloudAIPlan=null;
+let cloudAIPlan=null,issues=[],model301='120b';
+const endpoint='https://rounds-coach.vivien-caland.workers.dev';
+$('#meter301').onclick=async()=>{
+ show('Consommation du Coach IA','<p id="usage301" role="status">Lecture du compteur…</p><p class="hint">Estimation pour tout Rounds, calculée sur les réponses reçues depuis la V30.1. Le quota de 10 000 neurones est partagé sur le compte Cloudflare. Remise à zéro à minuit UTC. Le mode local reste gratuit et illimité.</p>');
+ const box=$('#usage301');
+ try{
+  const res=await fetch(endpoint+'/usage',{cache:'no-store',credentials:'omit'});
+  if(!res.ok)throw Error();
+  const u=await res.json(),used=Math.ceil(u.neurons);
+  box.innerHTML='<strong>'+Number(u.count)+' réponses aujourd’hui</strong><progress max="10000" value="'+used+'"></progress>'+used.toLocaleString('fr-FR')+' neurones utilisés · '+Math.max(0,10000-used).toLocaleString('fr-FR')+' restants environ';
+ }catch{box.textContent='Compteur indisponible. Vérifie ta connexion.'}
+};
 async function generateAI(prompt){
- const endpoint='https://rounds-coach.vivien-caland.workers.dev';
+
  if(!endpoint.startsWith('https://'))throw Error('missing-config');
  const controller=new AbortController();
  const stop=setTimeout(()=>controller.abort(),59000);
  try{
-  const result=await fetch(endpoint+'/session',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({prompt}),signal:controller.signal,credentials:'omit',redirect:'error'});
+  const result=await fetch(endpoint+'/session',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({prompt,version:301,model:model301}),signal:controller.signal,credentials:'omit',redirect:'error'});
   if(result.status===422)throw new SyntaxError();
   if(!result.ok)throw Error(String(result.status));
   return await result.text();
  }finally{clearTimeout(stop)}
 }
 function cloudAIView(revise=false){
- show('Rounds Coach · IA',`<h3>${revise?'Que veux-tu modifier ?':'Décris ta séance'}</h3>
+ show('Rounds Coach · Expert',`<h3>${revise?'Que veux-tu modifier ?':'Décris ta séance'}</h3>
  <textarea class="spin" aria-label="Consigne pour l’IA" id="aiWish" rows="4" maxlength="600" placeholder="${revise?'Ajoute deux rounds':'20 minutes au sac avec genoux et low kicks'}">${revise?'':esc(text)}</textarea>
- <p class="hint">Cloudflare reçoit ta consigne${revise?' et la séance affichée':''} pour générer ta séance avec GPT‑OSS 20B. Ton historique reste dans Rounds. Évite les données personnelles ou médicales.</p>
+ <label class="sfield">Modèle<select id="model301" class="spin"><option value="120b">Expert · GPT-OSS 120B</option><option value="20b">Rapide · GPT-OSS 20B</option></select></label><p class="hint">Cloudflare reçoit ta consigne${revise?' et la séance affichée':''} pour générer ta séance. Ton historique reste dans Rounds. Évite les données personnelles ou médicales.</p>
  ${btn('sendAI',revise?'Ajuster avec l’IA':'Générer avec l’IA','btn')}
  ${btn('home','Revenir au mode local','lnk')}`,revise?'back':'home');
  const root=$('#rc'),button=root.querySelector('[data-rc="sendAI"]'),box=$('#aiWish');
+ $('#model301').value=model301;
+ $('#model301').onchange=e=>{model301=e.target.value};
  if(!revise)box.oninput=()=>{text=box.value};
  button.onclick=async e=>{
   e.stopPropagation();
@@ -224,6 +276,7 @@ function cloudAIView(revise=false){
    if(!root.isConnected)return;
    const data=JSON.parse(raw);
    const session=validateAI(data);
+   issues=RoundsExpert.review(session.data,request);
    plan=session.workout;cloudAIPlan=session.data;external='cloudAI';preview();
   }catch(err){
    if(!root.isConnected)return;
@@ -241,7 +294,14 @@ function validateAI(data){
  if(!name(data?.name)||!int(data.warm,0,1800)||!int(data.cool,0,1800)||!int(data.rest,0,1800)||!Array.isArray(data.items)||!int(data.items.length,1,50))throw new SyntaxError();
  const list=data.items.map(x=>{
   if(!name(x?.name)||!int(x.seconds,5,3600)||!int(x.reps,0,999))throw new SyntaxError();
-  return {name:x.name.trim(),seconds:x.seconds,reps:x.reps};
+  const clean=(v,n)=>typeof v==='string'?v.replace(/[<>]/g,'').trim().slice(0,n):'';
+  const combo=clean(x.combo,160).replace(/\belbow\b/gi,'coude').replace(/\bhook\b/gi,'crochet').replace(/\bknee\b/gi,'genou');
+  const tips=Array.isArray(x.tips)?x.tips.map(t=>clean(t,100)).filter(Boolean).slice(0,3):[];
+  if(!combo||tips.length<2||!int(x.intensity,1,100))throw new SyntaxError();
+  const boxing=RoundsExpert.boxing(x.boxing);
+  if(x.boxing!=null&&(!boxing||x.reps||boxing.lines.length>1&&boxing.rate>=x.seconds))throw Error('boxing');
+  if(!boxing&&/^boxe (dynamique|libre)$/i.test(x.name.trim()))throw Error('boxing');
+  return {name:x.name.trim(),seconds:x.seconds,reps:x.reps,...(boxing?{boxing}:{}),expert:{combo,tips,intensity:x.intensity},note:combo.slice(0,100)};
  });
  const {warm,cool,rest}=data,blocks=[];
  if(warm)blocks.push({type:'warm',seconds:warm});
@@ -253,15 +313,21 @@ function validateAI(data){
  const workout=fix({id:uid(),name:data.name,mode:'mix',prep:0,blocks});
  const total=warm+cool+rest*(list.length-1)+list.reduce((sum,x)=>sum+x.seconds,0);
  if(total>10800||duration(workout)!==total)throw new SyntaxError();
- return {workout,data:{name:data.name,warm,cool,rest,items:list}};
+ return {workout,data:{name:data.name,warm,cool,rest,items:list.map(({name,seconds,reps,expert,boxing})=>({name,seconds,reps,...expert,boxing}))}};
 }
 function parse(){
  const raw=$('#paste298').value.trim();check(raw&&raw.length<=100000,'Colle une séance de moins de 100 000 caractères.');
  if(raw.includes('{')){
  let w;try{w=JSON.parse(raw.slice(raw.indexOf('{'),raw.lastIndexOf('}')+1))}catch{throw Error('JSON incomplet. Vérifie les accolades et les virgules.')}
+ if(Array.isArray(w.items)){
+  let session;
+  try{session=validateAI(w)}catch(e){if(e.message==='boxing')throw Error('Round invalide. Vérifie les noms des gestes, la cadence et le champ boxing de la consigne.');throw Error('Fiche incomplète. Vérifie les temps, les enchaînements, les deux conseils et l’intensité de chaque effort.')}
+  plan=session.workout;external=true;return preview();
+ }
  check(Array.isArray(w.exercises)&&w.exercises.length&&w.exercises.length<=50&&['int','emom','amrap'].includes(w.mode||'int'),'Une seule séance avec des exercices est attendue. Pour une sauvegarde, utilise le bouton dédié.');
  for(const x of w.exercises)check(x?.name&&typeof x.name==='string'&&x.name.trim()&&(w.mode==='emom'||w.mode==='amrap'||Number.isInteger(x.work)&&x.work>=5&&x.work<=3600)&&[x.rest??0,x.rounds??1].every(Number.isInteger)&&(x.rest??0)>=0&&(x.rest??0)<=3600&&(x.rounds??1)>0&&(x.rounds??1)<=99,'Vérifie les noms, les durées en secondes et les répétitions.');
  check((w.cycles??1)*w.exercises.reduce((a,x)=>a+(x.rounds||1),0)<=250,'Trop de répétitions dans cette séance.');
+ check(w.exercises.every(x=>!x.boxing||RoundsExpert.boxing(x.boxing)),'Enchaînement de boxe non reconnu.');
  const valid=fix(w);
  for(const k of ['prep','warm','cool','cycles','exRest','cycleRest','emomInt','emomN','amrapDur'])check(w[k]==null||w[k]===valid[k],'Valeur incorrecte pour '+k+'.');
  }else check(!/-\d+|(?:^|\s)0\s*(?:s|min)/i.test(raw),'Vérifie les durées nulles ou négatives.');
@@ -278,10 +344,10 @@ function act(a){
  if(a==='models')return $('#tplW').click();
  if(a==='backup')return $('#impBtn').click();
  if(a==='import')return importView();
- if(a==='copy')return copyText(AI_PROMPT(text),'Consigne copiée');
+ if(a==='copy')return copyText(RoundsExpert.prompt(text,studio.library().map(x=>x.name))+'\nDemande : '+text,'Consigne copiée');
  if(a==='parse')return parse();
  if(a.startsWith('example')){$('#wish').value=text=examples[i];return}
- if(a==='interpret'){begin();interpret();build();return preview()}
+ if(a==='interpret'){begin();if(timedMix(text))return preview();interpret();build();return preview()}
  if(a.startsWith('step'))return wizard(i);
  if(a.startsWith('sport')){
  if(sports[i]!==p.sport)Object.assign(p,{sport:sports[i],gear:equipment[0],zone:'Corps entier',n:0,reps:0,total:0,work:0,rest:null,include:'',kg:0});

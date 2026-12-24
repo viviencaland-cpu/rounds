@@ -5,14 +5,14 @@ const http=require('node:http'),fs=require('node:fs');
 const types={js:'text/javascript',html:'text/html; charset=utf-8',mp3:'audio/mpeg',woff2:'font/woff2',webmanifest:'application/manifest+json'};
 const server=http.createServer((req,res)=>{
   const file=req.url==='/'?'index.html':req.url.slice(1);
-  if(!/^(index\.html|rounds\.css|rounds-core\.js|studio\.js|training\.js|creator\.js|coach\.js|signature\.js|sw\.js|manifest\.webmanifest|(?:icons|voice|fonts)\/[\w./-]+)$/.test(file)||file.includes('..'))return res.writeHead(404).end();
+  if(!/^(index\.html|rounds\.css|rounds-core\.js|studio\.js|training\.js|expert\.js|creator\.js|coach\.js|signature\.js|round\.js|sw\.js|manifest\.webmanifest|(?:icons|voice|fonts)\/[\w./-]+)$/.test(file)||file.includes('..'))return res.writeHead(404).end();
   fs.readFile(file,(err,buf)=>{
     if(err)return res.writeHead(404).end();
     if(file==='coach.js')buf=buf.toString().replace('async function generateAI(prompt){',`async function generateAI(prompt){
       const requests=window.requests??=[];requests.push(prompt);
       if(requests.length===1)throw Error('429');
       if(requests.length===2)return '{}';
-      return JSON.stringify({name:'Test IA',warm:60,cool:60,rest:30,items:[{name:'Jab',seconds:60,reps:0},{name:'Genoux',seconds:60,reps:0}]});
+      return JSON.stringify({name:'Test IA',warm:60,cool:60,rest:30,items:[{name:'Jab',seconds:60,reps:0,combo:'Jab → Cross',tips:['Pivote','Garde haute'],intensity:70},{name:'Genoux',seconds:60,reps:0,combo:'Genou → Pivot',tips:['Souffle','Garde haute'],intensity:80}]});
     `);
     // Exposer l’état uniquement sur ce serveur de test.
     if(file==='index.html')buf=buf.toString().replace('playIcon();renderHome();checkHash();',
@@ -93,7 +93,7 @@ async function test(){
     await rc('example3');await rc('interpret');assert.doesNotMatch(await p.textContent('#rc'),/Burpees|Jumping/);
     await p.click('#rcTune summary');await p.fill('#command','Ajoute deux rounds');await rc('apply');assert.match(await p.textContent('#rc'),/15 efforts/);await rc('home');
     await rc('import');await p.fill('#paste298','{"exercises":[{"name":"Squat","work":-1}]}');await rc('parse');assert.ok(await p.isVisible('#rcError'));await p.fill('#paste298','Squats 40 s\\nRepos 20 s\\nPompes 30 s');await rc('parse');await check('import298');
-    await rc('import');await rc('menu');await rc('start');
+    await rc('import');await rc('menu');await p.click('#gw [data-rc=start]');
     await rc('step1');await check('discipline');await rc('sport1');await rc('mins60');await rc('step3');await check('guide298');await rc('step4');await p.locator('[data-arg=remember]').evaluate(x=>x.click());await rc('generate');
     await rc('edit');await p.click('#guide28');
     await p.selectOption('#art28','Muay-thaï');await check('coach');
@@ -148,7 +148,18 @@ async function test(){
     if(process.env.STUDIO_ONLY)return;
     await p.evaluate(()=>localStorage.clear());await p.reload();await p.waitForLoadState('networkidle');
     await check('home');
+    // Onglet Round : réglages simples, puis récupération propre à chaque exercice.
+    await p.click('#roundGo');await check('round');
+    await p.click('[data-k="exercises.0.work"]');await p.click('#pkC [data-x="120"]');
+    await p.click('[data-k="exercises.0.rounds"]');await p.click('#pkC [data-x="2"]');
+    await p.click('[data-rd=add]');await p.keyboard.type('Pompes');
+    await p.click('[data-k="exercises.1.rest"]');await p.click('#pkC [data-x="15"]');
+    await check('roundPlus');await p.click('[data-rd=go]');
+    assert.deepEqual(await p.evaluate(()=>R.segs.map(s=>s.d)),[10,120,60,120,60,120,15,120]);
+    await p.click('#rClose');await p.click('#rStop');await p.click('button[data-tab=train]');
+    await p.evaluate(()=>localStorage.clear());await p.reload();await p.waitForLoadState('networkidle');
     await p.click('#toggleQuick');
+    assert.equal(await p.isVisible('#roundPanel'),false);
     await p.click('#prepValue');
     if(!await p.isVisible('#wheelS'))await p.click('#inputMode');
     await p.selectOption('#wheelS','12');await p.click('#pkOk');

@@ -22,7 +22,11 @@ function blocks(input){
   return (Array.isArray(input)?input:[]).slice(0,60).map(raw=>{
     const b=raw||{},type=Object.hasOwn(kinds,b.type)?b.type:'work';
     const items=(Array.isArray(b.items)&&b.items.length?b.items:[{}]).slice(0,30).map(x=>({
+       ...(x?.boxing?{boxing:globalThis.RoundsExpert.boxing(x.boxing)}:{}),
       name:str(x?.name),seconds:num(x?.seconds,30,1,7200),reps:num(x?.reps,0,0,999),
+      ...(x?.expert&&typeof x.expert.combo==='string'&&Array.isArray(x.expert.tips)?{expert:{
+        combo:x.expert.combo.slice(0,160),tips:x.expert.tips.slice(0,3).map(t=>String(t).slice(0,100)),intensity:num(x.expert.intensity,60,1,100)
+      }}:{}),
       note:String(x?.note||'').slice(0,100),voice:String(x?.voice||'').slice(0,100)
     }));
     return {type,name:str(b.name),times:num(b.times,type==='tabata'?8:1,1,99),rest:num(b.rest,0,0,1800),
@@ -44,7 +48,7 @@ function mixed(w){
       const x=items[i%items.length],target=type==='reps'?x.reps||10:type==='circuit'?x.reps:0;
       const name=type==='amrap'?items.map(e=>[e.name,e.reps||''].join(' ').trim()).filter(Boolean).join(' · ')||label:x.name||label;
       const duration=['emom','amrap','tabata'].includes(type)?seconds:x.seconds;
-      S.push({t:'work',name,d:target?Infinity:duration,estimate:duration,target,note:x.note,voice:x.voice,
+      S.push({t:'work',name,boxing:x.boxing,expert:x.expert,d:target?Infinity:duration,estimate:duration,target,note:x.note,voice:x.voice,
         block:index,label,r:i+1,R:count,n:i%items.length+1,N:items.length,c:type==='circuit'?Math.floor(i/items.length)+1:1,
         C:type==='circuit'?times:1,emom:type==='emom',amrap:type==='amrap',gap:rest});
       if(i<count-1&&rest&&type!=='emom')S.push({t:'rest',d:rest,block:index,r:i+1,R:count});
@@ -66,9 +70,9 @@ function segments(w){
     const C=w.cycles;
     for(let c=1;c<=C;c++)ex.forEach((e,i)=>{
       for(let r=1;r<=e.rounds;r++){
-        S.push({t:'work',d:e.work,name:nm(e,i),r,R:e.rounds,c,C,combos:e.combos,n:i+1,N:ex.length,voice:e.voice,note:e.note});
+        S.push({t:'work',d:e.work,boxing:e.boxing,name:nm(e,i),r,R:e.rounds,c,C,combos:e.combos,n:i+1,N:ex.length,voice:e.voice,note:e.note});
         const lastR=r===e.rounds,lastE=i===ex.length-1,lastC=c===C;
-        const rest=!lastR?e.rest:!lastE?w.exRest:!lastC?w.cycleRest:0;
+        const rest=lastR&&lastE&&lastC?0:!lastR||w.restEach?e.rest:!lastE?w.exRest:w.cycleRest;
         if(rest>0)S.push({t:'rest',d:rest,long:lastR,r,R:e.rounds});
       }
     });

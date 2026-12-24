@@ -12,7 +12,7 @@ if (!ver || ver <= 0) { console.error('Version invalide'); process.exit(1); }
 
 const ls = (d, re) => fs.readdirSync(path.join(APP, d)).filter(f => re.test(f) && fs.statSync(path.join(APP, d, f)).isFile()).sort();
 // cœur de l'app : indispensable hors ligne, téléchargé en entier à l'installation
-const core = ['./', './index.html', './rounds-core.js', './studio.js', './training.js', './creator.js', './coach.js', './signature.js', './rounds.css', './manifest.webmanifest',
+const core = ['./', './index.html', './rounds-core.js', './studio.js', './training.js', './expert.js', './creator.js', './coach.js', './signature.js', './round.js', './rounds.css', './manifest.webmanifest',
   ...ls('icons/athletes', /\.png$/).map(f => `./icons/athletes/${f}`),
   ...ls('icons', /^icon-\d+\.png$/).map(f => `./icons/${f}`),
   ...ls('fonts', /\.woff2$/).map(f => `./fonts/${f}`)];

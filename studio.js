@@ -166,14 +166,14 @@ function moduleBox(k,nodes=[]){
   const el=document.createElement('div');el.dataset.module=k;nodes.forEach(n=>el.append(n));modules[k]=el;
 }
 moduleBox('main',[$('#again')]);
-moduleBox('keys',[$('.vtitle'),$('.shortcuts'),$('#firstTip'),$('#quickPanel')]);
+moduleBox('keys',[$('.vtitle'),$('.shortcuts'),$('#firstTip'),$('#roundPanel'),$('#quickPanel')]);
 moduleBox('fav',[$('#bestTitle').parentElement,$('#listTop')]);
 moduleBox('music',[$('#musH'),$('#mus')]);
 moduleBox('reps',[$('#repCard')]);
 for(const k of ['week','today','goal','records','numbers'])moduleBox(k);
 const zone=document.createElement('div');zone.id='homeModules';train.append(zone);zone.append(...Object.values(modules));
 train.insertAdjacentHTML('beforeend',`<div class="shelf bottomTools">${btn('custom','Personnaliser')}${btn('week','Ma semaine')}</div>`);
-const origKeys=[$('#toggleQuick'),$('#libGo'),$('#quickReps')];
+const origKeys=[$('#toggleQuick'),$('#libGo'),$('#quickReps')],roundKey=$('#roundGo');
 const customChoices=()=>Object.fromEntries(all().map(w=>['w:'+w.id,w.name]));
 const special=()=>({...customChoices(),...Object.fromEntries(names().map(f=>['folder:'+f,'Dossier · '+f]))});
 const heroOptions={last:'Dernière séance',today:'Séance du jour',tabata:'Tabata rapide',chrono:'Chrono libre',reps:'Objectif de répétitions'};
@@ -181,7 +181,7 @@ function customize(){
   panel('Mon accueil',`<div class="shelf profiles">${['Boxeur','Musculation','Fitness','Minimaliste'].map((p,i)=>btn('profile'+i,p)).join('')}</div>
     <label class="sfield">Carte principale${select('heroChoice',{...heroOptions,...customChoices()},cfg.main)}</label>
     ${cfg.main==='reps'?input('Objectif quotidien','repGoal',cfg.repGoal||100,'number',9999):''}
-    <details><summary>Mes trois raccourcis</summary>${cfg.keys.map((k,i)=>select('key'+i,{...keys,...special()},k)).join('')}</details>
+    <details><summary>Mes trois raccourcis</summary><p class="hint">Round reste toujours affiché, à côté de Chrono.</p>${cfg.keys.map((k,i)=>select('key'+i,{...keys,...special()},k)).join('')}</details>
     <p class="hint">Déplacez les modules avec les poignées et choisissez leur taille.</p>
     ${cfg.modules.map((k,i)=>`<div class="srow moduleLine">${handle('module',i)}<label><input type="checkbox" data-module-check="${k}" ${cfg.hidden.includes(k)?'':'checked'}> ${labels[k]}</label><button class="sbtn" data-size="${k}">${cfg.compact.includes(k)?'Compact':'Standard'}</button></div>`).join('')}
     <div class="srow">${btn('resetHome','Réinitialiser')}<button class="tst" data-close>Terminé</button></div>`);
@@ -226,11 +226,13 @@ function home(){
   const reps=Object.values(repAll()[dayKey(Date.now())]||{}).reduce((a,b)=>a+b,0);
   const goal=cfg.repGoal||100;
   const labelsKey={...keys,...special()};
-  $('.shortcuts').replaceChildren(...cfg.keys.map((k,i)=>{
+  const shortcuts=cfg.keys.map((k,i)=>{
     const original=origKeys[['tabata','chrono','reps'].indexOf(k)];
     if(original&&cfg.keys.indexOf(k)===i)return original;
     const b=document.createElement('button');b.innerHTML=glyph(icons[k]||'list')+esc(labelsKey[k]||'Choisir');b.onclick=()=>launchKey(k);return b;
-  }));
+  });
+  shortcuts.splice(Math.max(0,cfg.keys.indexOf('chrono')),0,roundKey);
+  $('.shortcuts').replaceChildren(...shortcuts);
   const current=today();
   const card=(title,val,action)=>`<button class="card homeMini" ${action}><small>${title}</small><strong>${esc(val)}</strong></button>`;
   modules.today.innerHTML=card('Aujourd’hui · '+when(new Date()),current?.name||(task(new Date())==='off'?'Repos':'Planifier une séance'),current?`data-launch="${esc(current.id)}"`:'data-do="week"');
@@ -378,10 +380,12 @@ function toBlocks(d){
   if(d.mode==='int'){
     for(let c=0;c<d.cycles;c++){
       d.exercises.forEach((e,i)=>{
-        if(i&&d.exRest)out.push({type:'rest',seconds:d.exRest});
+        const pause=d.restEach?d.exercises[i-1]?.rest:d.exRest;
+        if(i&&pause)out.push({type:'rest',seconds:pause});
         out.push({type:'circuit',times:e.rounds,rest:e.rest,items:[{...e,seconds:e.work}]});
       });
-      if(c+1<d.cycles&&d.cycleRest)out.push({type:'rest',seconds:d.cycleRest});
+      const turn=d.restEach?d.exercises.at(-1).rest:d.cycleRest;
+      if(c+1<d.cycles&&turn)out.push({type:'rest',seconds:turn});
       if(out.length>60)return null;
     }
   }else out.push({type:d.mode==='chrono'?'work':d.mode,seconds:d.mode==='emom'?d.emomInt:d.amrapDur,times:d.emomN,items:d.exercises.map(x=>({...x,seconds:x.work}))});
@@ -622,6 +626,6 @@ function timerArt(name){
   const move=base.find(b=>b.name.toLocaleLowerCase('fr')===key);
   return move?{html:movement29(move.name),note:move.note}:null;
 }
-return {task,library,timerArt,persist,home,hero,more,refine,decorate,editor,begin,clearDraft,saveChange,names,duration,restore:o=>{restore(o);persist()},data:()=>cfg};
+return {catalog,task,library,timerArt,persist,home,hero,more,refine,decorate,editor,begin,clearDraft,saveChange,names,duration,restore:o=>{restore(o);persist()},data:()=>cfg};
 
 }

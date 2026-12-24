@@ -7,10 +7,10 @@ function guidedWorkout({$,esc,studio,uid,fix,openSheet,closeSheet,start,saveW,al
  const title=['Créer une séance','Choisis tes exercices','Règle ton rythme','Ta séance en détail'];
  const clock=s=>[Math.floor(s/60),s%60].map(n=>String(n).padStart(2,'0')).join(':');
  const count=()=>chosen.length+' exercice'+(chosen.length===1?'':'s');
- const art=i=>studio.timerArt(library[i].name)?.html||glyph('rep');
+ const art=i=>library[i].boxing?movement29("Jab"):studio.timerArt(library[i].name)?.html||glyph('rep');
  const workout=()=>fix({id:uid(),name:name.trim()||'Ma séance',mode:'int',...pace,exercises:chosen.map(i=>{
-   const {name,note,voice}=library[i];
-   return {name,note,voice,work:custom.get(i)??pace.work,rounds:1,rest:pace.exRest};
+   const {name,note,voice,boxing}=library[i];
+   return {name,note,voice,boxing,work:custom.get(i)??pace.work,rounds:1,rest:pace.exRest};
  })});
  const total=()=>roundsCore.segments(workout()).reduce((s,x)=>s+x.d,0);
  const option=(id,icon,label,desc)=>`<button class="gwChoice" data-rc="${id}">${glyph(icon)}<span>${label}<small>${desc}</small></span><span aria-hidden="true">›</span></button>`;
@@ -21,10 +21,47 @@ function guidedWorkout({$,esc,studio,uid,fix,openSheet,closeSheet,start,saveW,al
     +option('import','cycle','Importer une séance','Depuis un texte ou un fichier')
     +'<button class="gwLink" data-rc="manual">Éditeur avancé · Blocs, EMOM, AMRAP</button>';
  }
+ function boxForm(i){
+  if(i==null&&chosen.length>=50)return toast('Maximum 50 exercices');
+  const current=library[i]?.boxing||{mode:'coach',rate:8,level:2,moves:['Jab','Cross','Crochet gauche','Esquives'],lines:[]};
+  const options=(values,key)=>values.map(([k,label])=>`<option value="${k}" ${k===current[key]?'selected':''}>${label}</option>`).join('');
+  openSheet(`<div id="gw"><header><div><button id="bxBack" aria-label="Retour">‹</button>ROUND DE BOXE<button data-close aria-label="Fermer">×</button></div><b>Boxe dynamique</b></header>
+   <div class="gwBody bxForm">
+   <p class="gwHelp">Un seul chrono pour tout le round. Alterne ensuite avec les autres exercices de ton choix.</p>
+   <label>Guidage<select id="bxMode">${options([['coach','Coach dynamique'],['custom','Mes enchaînements'],['free','Boxe libre']],'mode')}</select></label>
+   <label>Durée du round (s)<input type="number" inputmode="numeric" min="5" max="3600" id="bxTime" value="${custom.get(i)??180}"></label>
+   <label id="bxRateRow">Changer toutes les (s)<input type="number" inputmode="numeric" min="4" max="30" id="bxRate" value="${current.rate}"></label>
+   <div id="bxAuto"><label>Niveau<select id="bxLevel">${options([[1,'Débutant'],[2,'Intermédiaire'],[3,'Avancé']],'level')}</select></label>
+   <h3>Techniques à mélanger</h3><div class="bxMoves">${RoundsExpert.techniques.map(m=>`<button aria-pressed="${current.moves.includes(m)}">${m}</button>`).join('')}</div></div>
+   <div id="bxCustom"><h3>Une combinaison par ligne</h3><textarea class="spin" id="bxLines" aria-label="Enchaînements">${esc(current.mode==='custom'?current.lines.join('\n'):'Jab → Cross\nJab → Cross → Crochet gauche')}</textarea><small>1 à 5 gestes par ligne. Sépare-les par + ou →.</small><details><summary>Gestes acceptés</summary>${RoundsExpert.techniques.join(' · ')}</details></div>
+   <p class="gwHelp">Les annonces suivent tes réglages de voix et d’enchaînements.</p></div>
+   <footer><span id="bxSample" aria-live="polite"></span><button class="gwGo" id="bxApply">${i==null?'Ajouter le round':'Valider'}</button></footer></div>`);
+  $('#bxBack').onclick=draw;
+  function refresh(){
+   const mode=$('#bxMode').value,seconds=+$('#bxTime').value;
+   $('#bxAuto').hidden=mode!=='coach';$('#bxCustom').hidden=mode!=='custom';$('#bxRateRow').hidden=mode==='free';
+   const moves=Array.from(document.querySelectorAll('.bxMoves [aria-pressed=true]'),b=>b.textContent);
+   const boxing=RoundsExpert.boxing({mode,moves,level:+$('#bxLevel').value,rate:mode==='free'?8:+$('#bxRate').value,lines:$('#bxLines').value.split('\n').map(l=>l.trim()).filter(Boolean)});
+   const error=!$('#bxTime').validity.valid||!seconds?'Durée de 5 à 3 600 s':mode!=='free'&&(!$('#bxRate').validity.valid||!+$('#bxRate').value)?'Intervalle de 4 à 30 s':mode==='coach'&&moves.length<2?'Choisis au moins deux gestes':!boxing?'Vérifie les gestes et les séparateurs':boxing.lines.length>1&&seconds<=boxing.rate?'Allonge le round ou réduis l’intervalle':'';
+   $('#bxSample').textContent=error||(boxing.lines.length?boxing.lines.length+' séquences · '+clock(seconds):'Libre · '+clock(seconds));
+   $('#bxApply').disabled=!!error;
+   $('#bxApply').onclick=()=>{
+    if(error)return;
+    const k=i??library.length;
+    library[k]={name:mode==='free'?'Boxe libre':'Boxe dynamique',group:'Boxe',boxing,note:mode==='free'?'À ton rythme':boxing.lines.length+' séquences · '+boxing.rate+' s'};
+    if(i==null)chosen.push(k);
+    custom.set(k,seconds);draw();
+   };
+  }
+  $('#gw').oninput=refresh;
+  $('.bxMoves').onclick=e=>{const b=e.target.closest('button');if(b){b.setAttribute('aria-pressed',String(b.getAttribute('aria-pressed')!=='true'));refresh()}};
+  refresh();
+ }
+
  function selector(){
    return `<input class="spin" type="search" id="gwSearch" aria-label="Rechercher un exercice" placeholder="Rechercher un exercice" value="${esc(query)}">
    <div class="gwFilters">${Object.entries({group:'Activité',muscle:'Muscle',gear:'Matériel'}).map(([k,label])=>`<select aria-label="${label}" data-filter="${k}"><option value="">${label}</option>${[...new Set(library.map(x=>x[k]).filter(Boolean))].sort().map(v=>`<option ${v===filters[k]?'selected':''}>${esc(v)}</option>`).join('')}</select>`).join('')}</div>
-   <div id="gwPicks"></div><div id="gwList"></div>`;
+   <button id="bxNew" data-box="">${movement29("Jab")}<span>Ajouter un round de boxe<small>Combinaisons variées ou boxe libre</small></span>＋</button><div id="gwPicks"></div><div id="gwList"></div>`;
  }
  function picks(){
    $('#gwPicks').innerHTML=chosen.map(i=>`<button data-pick-gw="${i}" aria-label="Retirer ${esc(library[i].name)}">${esc(library[i].name)} ×</button>`).join('');
@@ -34,7 +71,7 @@ function guidedWorkout({$,esc,studio,uid,fix,openSheet,closeSheet,start,saveW,al
  function results(){
    const q=vnorm(query);
    $('#gwList').innerHTML=library.map((x,i)=>{
-     if(Object.entries(filters).some(([k,v])=>v&&x[k]!==v)||!vnorm([x.name,x.group,x.gear,x.muscle,x.thai?'muay thai':''].join(' ')).includes(q))return '';
+     if(x.boxing||Object.entries(filters).some(([k,v])=>v&&x[k]!==v)||!vnorm([x.name,x.group,x.gear,x.muscle,x.thai?'muay thai':''].join(' ')).includes(q))return '';
      return `<button class="gwRow" aria-pressed="${chosen.includes(i)}" data-pick-gw="${i}">${art(i)}<span>${esc(x.name)}<small>${esc(x.group)} · ${esc(x.gear||'Sans matériel')}</small></span><i></i></button>`;
    }).join('')||'<p>Aucun résultat.</p><button class="gwLink" data-gw="reset">Effacer les filtres</button>';
  }
@@ -51,7 +88,8 @@ function guidedWorkout({$,esc,studio,uid,fix,openSheet,closeSheet,start,saveW,al
    ${field('work','Effort par exercice')}<div ${chosen.length===1?'hidden':''}>${field('exRest','Repos entre exercices')}</div>
    ${field('cycles','Nombre de tours')}<div id="gwBreak" ${pace.cycles===1?'hidden':''}>${field('cycleRest','Repos entre les tours')}</div>
    ${field('warm','Échauffement')}
-   <details><summary>Durée par exercice</summary><p class="gwHelp">Modifie seulement les efforts qui diffèrent du rythme commun.</p>${chosen.map(i=>field('work',library[i].name,i)).join('')}<button class="gwLink" data-gw="uniform">Réappliquer la durée commune</button></details>
+   ${chosen.map(i=>library[i].boxing?'<button class="gwLink" data-box="'+i+'">'+library[i].name+' · '+clock(custom.get(i))+' · Modifier</button>':'').join('')}
+   <details><summary>Durée par exercice</summary><p class="gwHelp">Modifie seulement les efforts qui diffèrent du rythme commun.</p>${chosen.filter(i=>!library[i].boxing).map(i=>field('work',library[i].name,i)).join('')}<button class="gwLink" data-gw="uniform">Réappliquer la durée commune</button></details>
    <details><summary>Préparation et retour au calme</summary>${field('prep','Préparation')}${field('cool','Retour au calme')}</details>`;
  }
  function review(){
@@ -59,7 +97,7 @@ function guidedWorkout({$,esc,studio,uid,fix,openSheet,closeSheet,start,saveW,al
    return `<label class="gwName">Nom de la séance<input class="spin" maxlength="40" id="gwName" placeholder="Ma séance" value="${esc(name)}"></label>
    ${line('Préparation',pace.prep)}${line('Échauffement',pace.warm)}
    <div class="gwLine gwTour">${count()} × ${pace.cycles} tour${pace.cycles>1?'s':''}<button class="gwLink" data-gw="change">Modifier</button></div>
-   ${chosen.map((i,j)=>`<div class="gwRow">${art(i)}<span>${esc(library[i].name)}<small>${clock(custom.get(i)??pace.work)} d’effort${j<chosen.length-1&&pace.exRest?' · '+clock(pace.exRest)+' repos':''}</small></span>
+   ${chosen.map((i,j)=>`<div class="gwRow">${art(i)}<span>${esc(library[i].name)}<small>${clock(custom.get(i)??pace.work)} d’effort${j<chosen.length-1&&pace.exRest?' · '+clock(pace.exRest)+' repos':''}</small>${library[i].boxing?'<button class="bxEdit" data-box="'+i+'">'+library[i].note+' · Modifier</button>':''}</span>
    ${[-1,1].map(d=>`<button data-move="${j}" data-dir="${d}" ${chosen[j+d]==null?'disabled':''} aria-label="${d<0?'Monter':'Descendre'} ${esc(library[i].name)}">${d<0?'↑':'↓'}</button>`).join('')}</div>`).join('')}
    ${pace.cycles>1?line('Repos entre les tours',pace.cycleRest):''}${line('Retour au calme',pace.cool)}
    <button class="gwLink" data-gw="advanced">Ouvrir dans l’éditeur avancé</button>`;
@@ -104,6 +142,7 @@ function guidedWorkout({$,esc,studio,uid,fix,openSheet,closeSheet,start,saveW,al
   const b=e.target.closest('button');if(!b||b.disabled)return;
   const d=b.dataset;
   if(d.rc)return act(d.rc);
+  if(d.box!=null)return boxForm(d.box===''?null:+d.box);
   if(d.pickGw!=null){
     const i=+d.pickGw,j=chosen.indexOf(i);
     if(j>=0){chosen.splice(j,1);custom.delete(i)}
@@ -122,7 +161,7 @@ function guidedWorkout({$,esc,studio,uid,fix,openSheet,closeSheet,start,saveW,al
    case 'change':step=2;break;
    case 'next':if(step===2&&!chosen.length)return;step++;break;
    case 'reset':query='';for(const k in filters)filters[k]='';break;
-   case 'uniform':custom.clear();break;
+   case 'uniform':for(const i of chosen)if(!library[i].boxing)custom.delete(i);break;
    case 'advanced':closeSheet();return editNew(workout());
    case 'go':case 'save':{
     if(saved)return;

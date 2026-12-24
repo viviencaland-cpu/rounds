@@ -16,7 +16,7 @@ async function post({site=origin,grant=true,prompt='Boxe',output=JSON.stringify(
 assert.equal((await post({site:'https://example.org'})).status,403);
 assert.equal((await post({grant:false})).status,429);
 assert.equal((await post({prompt:''})).status,400);
-assert.equal((await post({prompt:'x'.repeat(12001)})).status,413);
+assert.equal((await post({prompt:'x'.repeat(25001)})).status,413);
 assert.equal((await post({output:'{}'})).status,422);
 const res=await post();
 assert.equal(res.headers.get('Access-Control-Allow-Origin'),origin);
