@@ -297,17 +297,15 @@ function catalog(cb=null){
     if(b.dataset.use!=null){closeSheet();cb(data[b.dataset.use])}else exerciseForm(data[b.dataset.detail]);
   };
 }
-function figure(x){
-  const pos=base.findIndex(b=>b.name===x.name);if(pos>=0)return movement29(pos,x.muscle);
-  const n=groups.findIndex(g=>g[0]===x.group);
-  const pose=x.thai&&x.muscle==='Jambes'?'M14 20L6 30L12 24M14 20L24 25L27 15M14 20L21 34L14 49M21 34L34 23L48 21':['M14 20L5 29L15 32M15 20L24 25H39M15 20L19 36L8 49M19 36L32 46','M16 20L4 30M16 20L30 27L37 18M16 20L22 34L38 32L40 44M22 34L9 48','M15 26L14 44H20M15 26L39 39H47','M17 20H39M17 20L10 34H30L26 48H34','M16 28L12 42H23M16 28L42 42H49','M14 21L5 27L2 17M14 21L26 28L31 16M14 21V36L6 48M14 36L24 48','M15 21L29 21L36 16M15 21L9 34L29 38V48M33 16a5 5 0 1 1 10 0a5 5 0 1 1 -10 0','M14 21L4 10M14 21L32 7M14 21L20 34L8 48M20 34L37 46','M15 28L29 34L41 20L47 42M15 28L8 42','M14 24L3 6M14 24L28 6M2 5H34M14 24L14 39L25 48'][n];
-  if(!pose)return glyph('rep');
-  return `<svg class="figure" viewBox="0 0 52 54" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><circle cx="${[2,4,8].includes(n)?9:14}" cy="${[2,4,8].includes(n)?21:13}" r="4"/><path d="${pose}"/></svg>`;
+function figure(x,detail=false){
+  if(base.some(b=>b.name===x.name))return movement29(x.name,detail);
+  // Aucun geste connu pour cette fiche personnelle.
+  return glyph('rep');
 }
 function exerciseForm(x={}){
   const log=history().filter(h=>h.reps?.[x.name]||h.session?.exercises?.some(y=>y.name===x.name)||h.session?.blocks?.some(b=>b.items?.some(y=>y.name===x.name)));
   const avoid={'Boxe':'Baisser la garde entre deux frappes.','Cardio':'Accélérer au point de perdre le rythme.','Haut du corps':'Laisser le bassin descendre en premier.','Jambes':'Laisser les genoux partir vers l’intérieur.','Abdominaux':'Tirer sur la nuque ou bloquer la respiration.','Haltères':'Lancer la charge avec de l’élan.','Kettlebell':'Laisser le poids entraîner le buste.','Mobilité':'Forcer en fin de mouvement.','Sol':'Compenser avec une rotation du bassin.','Matériel':'Précipiter le retour à la position initiale.'};
-  panel(x.name||'Créer un exercice',`<div class="srow focus29">${figure(x)}<span>${esc(x.note||'Complétez la fiche de ce mouvement.')}</span></div>
+  panel(x.name||'Créer un exercice',`<div class="srow focus29">${figure(x,true)}<span>${esc(x.note||'Complétez la fiche de ce mouvement.')}</span></div>
     ${x.name?'<div class="hint">Zone ciblée · '+esc(x.muscle)+'<br>À éviter · '+esc(avoid[x.group]||'Précipiter le mouvement.')+'</div><button id="fav29" class="sbtn"></button>':''}
     ${input('Nom','name',x.name)}${input('Consigne technique','note',x.note,'text',100)}
     <div class="sgrid">${input('Muscles','muscle',x.muscle)}${input('Matériel','gear',x.gear)}${input('Durée (s)','seconds',x.seconds||30,'number')}${input('Répétitions','reps',x.reps||0,'number',999,0)}</div>
